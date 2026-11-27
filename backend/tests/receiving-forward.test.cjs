@@ -4,10 +4,17 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const crypto = require('node:crypto');
+const { createRequire } = require('node:module');
 const ts = require('typescript');
 const { Resend } = require('resend');
-const Koa = require('koa');
-const { koaBody } = require('koa-body');
+// pnpm keeps Strapi's Koa dependencies under @strapi/core rather than hoisting.
+let koaRequire = require;
+try { require.resolve('koa'); require.resolve('koa-body'); } catch {
+  const strapiRequire = createRequire(require.resolve('@strapi/strapi'));
+  koaRequire = createRequire(strapiRequire.resolve('@strapi/core'));
+}
+const Koa = koaRequire('koa');
+const { koaBody } = koaRequire('koa-body');
 
 const root = path.resolve(__dirname, '..');
 const emailId = 'c21cf9d9-aa13-4210-9d35-c7574daf20e3';
