@@ -2367,7 +2367,7 @@ export interface ApiWebhookEventWebhookEvent
     processingAttempts: Schema.Attribute.Integer &
       Schema.Attribute.DefaultTo<0>;
     provider: Schema.Attribute.Enumeration<
-      ['paypal', 'apple', 'google-play', 'wechat-pay']
+      ['paypal', 'apple', 'google-play', 'wechat-pay', 'resend']
     >;
     publishedAt: Schema.Attribute.DateTime;
     receivedAt: Schema.Attribute.DateTime;
