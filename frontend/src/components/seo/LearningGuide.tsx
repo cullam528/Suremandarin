@@ -52,7 +52,7 @@ export function LearningGuide({
             {comparisons.map((course) => (
               <tr key={course.slug} className="border-t border-brand-line align-top">
                 <th scope="row" className="px-4 py-4 font-bold">
-                  <Link
+                  <Link prefetch={false}
                     href={`/${locale}/courses/${course.slug}`}
                     className="text-brand-blue underline decoration-blue-200 underline-offset-4 hover:decoration-brand-blue"
                   >

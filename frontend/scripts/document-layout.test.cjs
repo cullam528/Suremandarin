@@ -69,7 +69,8 @@ for (const [locale, htmlLang] of [['en', 'en'], ['zh', 'zh-CN']]) {
     assert.equal((html.match(/<body\b/g) || []).length, 1);
     assert.match(html, new RegExp('data-site-locale="' + htmlLang + '"'));
     assert.match(html, /id="legacy-ie-detection"/);
-    assert.match(html, /id="legacy-browser-warning"/);
+    assert.match(html, /notice.id = "legacy-browser-warning"/);
+    assert.doesNotMatch(html.replace(/<script[\s\S]*?<\/script>/g, ""), /legacy-browser-warning|Please update your browser/);
     assert.match(html, /synthetic-jakarta-variable font-sans antialiased/);
     assert.match(html, /src="\/icon.png"/);
     assert.match(html, /Synthetic page/);

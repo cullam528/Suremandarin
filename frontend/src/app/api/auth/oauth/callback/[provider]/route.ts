@@ -12,6 +12,7 @@ type OAuthContext = {
   ref?: string;
   refName?: string;
   source?: string;
+  daily?: boolean;
 };
 
 type AuthResult = {
@@ -24,6 +25,7 @@ function readOAuthContext(value?: string): OAuthContext {
   try {
     const parsed = JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as Partial<OAuthContext>;
     return {
+      daily: parsed.daily === true,
       locale: parsed.locale === "zh" ? "zh" : "en",
       mode: parsed.mode === "register" ? "register" : "login",
       ref: typeof parsed.ref === "string" ? parsed.ref : "",
@@ -41,6 +43,7 @@ function authPageUrl(origin: string, context: OAuthContext, reason: string) {
   if (context.mode === "register" && context.ref) target.searchParams.set("ref", context.ref);
   if (context.mode === "register" && context.refName) target.searchParams.set("refName", context.refName);
   if (context.mode === "register" && context.source) target.searchParams.set("source", context.source);
+  if (context.daily) target.searchParams.set("redirect", `/${context.locale}/daily`);
   return target;
 }
 
@@ -81,7 +84,7 @@ export async function GET(
       return NextResponse.redirect(authPageUrl(url.origin, context, failureReason(result)));
     }
     await setAuthCookie(result.jwt);
-    return NextResponse.redirect(new URL(`/${context.locale}/account/profile`, url.origin));
+    return NextResponse.redirect(new URL(`/${context.locale}/${context.daily ? "daily" : "account/profile"}`, url.origin));
   } catch {
     return NextResponse.redirect(authPageUrl(url.origin, context, "failed"));
   }

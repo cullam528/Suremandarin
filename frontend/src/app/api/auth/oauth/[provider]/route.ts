@@ -22,7 +22,8 @@ export async function GET(
   const ref = url.searchParams.get("ref")?.trim().slice(0, 80) ?? "";
   const refName = url.searchParams.get("refName")?.trim().slice(0, 120) ?? "";
   const source = url.searchParams.get("source")?.trim().slice(0, 40) ?? "website";
-  const context = Buffer.from(JSON.stringify({ locale, mode, ref, refName, source })).toString("base64url");
+  const daily = url.searchParams.get("daily") === "1" || undefined;
+  const context = Buffer.from(JSON.stringify({ locale, mode, ref, refName, source, daily })).toString("base64url");
 
   const response = NextResponse.redirect(`${STRAPI_URL}/api/connect/${provider}`);
   response.cookies.set(

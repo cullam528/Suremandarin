@@ -2,7 +2,6 @@
 import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import {
-  CheckCircle2,
   Eye,
   EyeOff,
   Gift,
@@ -32,6 +31,7 @@ export function AuthForm({
   const [referralCode, setReferralCode] = useState("");
   const [inviterName, setInviterName] = useState("");
   const [sourceChannel, setSourceChannel] = useState("website");
+  const [returnToDaily, setReturnToDaily] = useState(false);
   const [captchaProof, setCaptchaProof] = useState<CaptchaProof | null>(null);
   const [captchaVersion, setCaptchaVersion] = useState(0);
   useEffect(() => {
@@ -41,6 +41,7 @@ export function AuthForm({
     const inviterNameFromUrl = register ? params.get("refName")?.trim() ?? "" : "";
     const sourceChannelFromUrl = register ? params.get("source")?.trim() || "website" : "website";
     const timer = window.setTimeout(() => {
+      setReturnToDaily(params.get("redirect") === `/${locale}/daily`);
       if (register) {
         setReferralCode(referralCodeFromUrl);
         setInviterName(inviterNameFromUrl);
@@ -67,10 +68,11 @@ export function AuthForm({
       }
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [register, zh]);
+  }, [register, zh, locale]);
 
   function socialHref(provider: "google" | "linkedin" | "twitter") {
     const query = new URLSearchParams({ locale, mode });
+    if (returnToDaily) query.set("daily", "1");
     if (register && referralCode) query.set("ref", referralCode);
     if (register && inviterName) query.set("refName", inviterName);
     if (register) query.set("source", sourceChannel);
@@ -90,6 +92,7 @@ export function AuthForm({
       : null;
     const payload = register
       ? {
+          locale,
           fullName: fd.get("fullName"),
           email: fd.get("email"),
           password: fd.get("password"),
@@ -100,7 +103,7 @@ export function AuthForm({
           captcha: { ...captchaProof, trap: fd.get("company") },
         }
       : {
-          identifier: fd.get("email"),
+          identifier: String(fd.get("email") ?? "").trim(),
           password: fd.get("password"),
           captcha: { ...captchaProof, trap: fd.get("company") },
         };
@@ -114,7 +117,7 @@ export function AuthForm({
     } finally {
       setLoading(false);
     }
-    router.push(`/${locale}/account/profile`);
+    router.replace(returnToDaily ? `/${locale}/daily` : `/${locale}/account/profile`);
     router.refresh();
   }
   const displayInviter = inviterName || (zh ? "SureMandarin 学员" : "a SureMandarin learner");
@@ -123,8 +126,8 @@ export function AuthForm({
     sizes: "(min-width: 1440px) 594px, 45vw", loading: "eager", className: "object-cover opacity-80",
   }).props;
   return (
-    <main className="sm-auth-page soft-gradient min-h-[calc(100vh-5rem)] py-12">
-      <div className="sm-auth-card page-shell grid overflow-hidden rounded-[2rem] bg-white shadow-2xl lg:grid-cols-[.9fr_1.1fr]">
+    <main className="sm-auth-page soft-gradient grid min-h-dvh items-center py-6">
+      <div className="sm-auth-card page-shell grid max-w-[1090px] overflow-hidden rounded-[2rem] border border-blue-100 bg-white shadow-xl shadow-blue-950/10 lg:grid-cols-[.9fr_1.1fr]">
         <section className="relative hidden min-h-[680px] overflow-hidden bg-brand-navy lg:block">
           <picture>
             <source media="(min-width: 1024px)" srcSet={illustration.srcSet} sizes={illustration.sizes} />
@@ -136,11 +139,11 @@ export function AuthForm({
             <p className="text-sm font-extrabold uppercase tracking-widest text-brand-cyan">
               {zh ? "开启学习之旅" : "Start your journey"}
             </p>
-            <h1 className="mt-4 text-4xl font-extrabold leading-tight">
+            <p className="mt-4 text-4xl font-extrabold leading-tight">
               {zh
                 ? "自信开口，在连接中学会中文。"
                 : "Learn Chinese with confidence and connection."}
-            </h1>
+            </p>
             <p className="mt-5 leading-7 text-blue-100">
               {zh
                 ? "保存学习进度，管理课程预约，继续每天的中文练习。"
@@ -148,7 +151,7 @@ export function AuthForm({
             </p>
           </div>
         </section>
-        <section className="sm-auth-form-panel px-6 py-10 sm:px-12 lg:px-16 lg:py-14">
+        <section className="sm-auth-form-panel mx-auto w-full max-w-[590px] px-6 py-8 sm:px-12">
           <Link
             href={`/${locale}`}
             aria-label="SureMandarin home"
@@ -159,10 +162,10 @@ export function AuthForm({
               alt="SureMandarin logo"
               width={264}
               height={56}
-              className="h-auto w-[min(264px,100%)] object-contain"
+              className="h-auto w-[min(210px,100%)] object-contain"
             />
           </Link>
-          <p className="section-kicker mt-10">
+          <p className="section-kicker mt-6">
             {register
               ? zh
                 ? "创建账户"
@@ -171,7 +174,7 @@ export function AuthForm({
                 ? "欢迎回来"
                 : "Welcome back"}
           </p>
-          <h2 className="mt-2 text-3xl font-extrabold text-brand-navy">
+          <h1 className="mt-2 text-3xl font-extrabold text-brand-navy">
             {register
               ? zh
                 ? "开始在 SureMandarin 学习"
@@ -179,16 +182,7 @@ export function AuthForm({
               : zh
                 ? "登录并继续学习"
                 : "Sign in to continue learning"}
-          </h2>
-          <p className="mt-3 text-sm leading-6 text-slate-500">
-            {register
-              ? zh
-                ? "新账户默认为注册用户，之后可升级为 VIP 或 SVIP。"
-                : "New accounts begin at Registered level. You can upgrade to VIP or SVIP later."
-              : zh
-                ? "请使用账户绑定的电子邮箱和密码登录。"
-              : "Use the email address and password connected to your account."}
-          </p>
+          </h1>
           {register && referralCode && (
             <div className="mt-6 rounded-2xl border border-brand-blue/20 bg-blue-50/80 p-4">
               <div className="flex items-start gap-3">
@@ -208,7 +202,7 @@ export function AuthForm({
               </div>
             </div>
           )}
-          <form onSubmit={submit} className="mt-8 grid gap-4">
+          <form onSubmit={submit} className="mt-5 grid gap-3" method="post">
             {register && (
               <label className="auth-field">
                 <UserRound />
@@ -240,9 +234,9 @@ export function AuthForm({
                 name="password"
                 className="pr-10"
                 type={show ? "text" : "password"}
-                minLength={8}
+                minLength={register ? 8 : undefined}
                 autoComplete={register ? "new-password" : "current-password"}
-                placeholder={zh ? "密码" : "Password"}
+                placeholder={register ? (zh ? "密码（至少 8 位）" : "Password (8+ characters)") : (zh ? "密码" : "Password")}
               />
               <button
                 type="button"
@@ -326,30 +320,18 @@ export function AuthForm({
                     : "Sign in"}
             </button>
           </form>
-          <div className="my-7 flex items-center gap-3 text-xs text-slate-400">
+          <div className="my-5 flex items-center gap-3 text-xs text-slate-400">
             <span className="h-px flex-1 bg-brand-line" />
             {zh ? "或使用以下账号继续" : "OR CONTINUE WITH"}
             <span className="h-px flex-1 bg-brand-line" />
           </div>
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
-            <Link
-              href={socialHref("google")}
-              className="rounded-xl border border-brand-line px-4 py-3 text-center text-sm font-bold text-brand-navy hover:border-brand-blue"
-            >
-              Google
-            </Link>
-            <Link
-              href={socialHref("linkedin")}
-              className="rounded-xl border border-brand-line px-4 py-3 text-center text-sm font-bold text-brand-navy hover:border-brand-blue"
-            >
-              LinkedIn
-            </Link>
-            <Link
-              href={socialHref("twitter")}
-              className="rounded-xl border border-brand-line px-4 py-3 text-center text-sm font-bold text-brand-navy hover:border-brand-blue"
-            >
-              X
-            </Link>
+            {(["google", "linkedin", "twitter"] as const).map((provider) => (
+              <a key={provider} href={socialHref(provider)}
+                className="rounded-xl border border-brand-line px-1 py-3 text-center text-sm font-bold text-brand-navy hover:border-brand-blue hover:bg-blue-50">
+                {provider === "google" ? "Google" : provider === "linkedin" ? "LinkedIn" : "X"}
+              </a>
+            ))}
           </div>
           <p className="mt-4 text-center text-xs leading-5 text-slate-500">
             {zh ? "继续即表示您同意" : "By continuing, you agree to our"}{" "}
@@ -362,7 +344,7 @@ export function AuthForm({
             </Link>
             {zh ? "。" : "."}
           </p>
-          <p className="mt-7 text-center text-sm leading-6 text-slate-600">
+          <p className="mt-4 text-center text-sm leading-6 text-slate-600">
             {!register && (
               <>
                 <Link className="font-extrabold text-brand-blue" href={`/${locale}/forgot-password`}>
@@ -380,7 +362,7 @@ export function AuthForm({
                 : "New to SureMandarin?"}{" "}
             <Link
               className="font-extrabold text-brand-blue"
-              href={register ? `/${locale}/login` : `/${locale}/register`}
+              href={`/${locale}/${register ? "login" : "register"}${returnToDaily ? "?redirect=/" + locale + "/daily" : ""}`}
             >
               {register
                 ? zh
@@ -390,12 +372,6 @@ export function AuthForm({
                   ? "创建账户"
                   : "Create an account"}
             </Link>
-          </p>
-          <p className="mt-6 flex items-center justify-center gap-2 text-xs text-slate-400">
-            <CheckCircle2 size={15} className="text-brand-green" />
-            {zh
-              ? "您的密码会被安全加密传输。"
-              : "Your password is transmitted securely."}
           </p>
         </section>
       </div>

@@ -35,3 +35,5 @@ export default async function TermsPage({
     </SiteShell>
   );
 }
+
+export { staticLocales as generateStaticParams } from "@/lib/i18n";

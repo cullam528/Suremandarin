@@ -19,6 +19,7 @@ export function LanguageSwitcher({ locale, languageUrls }: { locale: Locale; lan
     <div className="flex items-center gap-1.5 text-xs font-semibold text-brand-navy">
       <Globe2 size={15} />
       <Link
+        prefetch={false}
         href={target("en")}
         hrefLang="en"
         lang="en"
@@ -29,6 +30,7 @@ export function LanguageSwitcher({ locale, languageUrls }: { locale: Locale; lan
       </Link>
       <span>/</span>
       <Link
+        prefetch={false}
         href={target("zh")}
         hrefLang="zh-Hans"
         lang="zh-CN"

@@ -8,7 +8,7 @@ import {
   Clock3,
   Send,
 } from "lucide-react";
-import { ChangeEvent, FormEvent, useRef, useState } from "react";
+import { ChangeEvent, FormEvent, useState } from "react";
 import type { Locale } from "@/lib/i18n";
 import type { CourseData } from "@/lib/strapi";
 
@@ -21,8 +21,6 @@ type CourseConsultationFormProps = {
   formId?: string;
   defaultTargetCourse?: string;
   showHeading?: boolean;
-  initialName?: string;
-  initialEmail?: string;
 };
 
 type ConsultationFields = {
@@ -51,8 +49,6 @@ export function CourseConsultationForm({
   formId,
   defaultTargetCourse,
   showHeading = false,
-  initialName = "",
-  initialEmail = "",
 }: CourseConsultationFormProps) {
   const zh = locale === "zh";
   const [step, setStep] = useState<1 | 2>(1);
@@ -62,8 +58,8 @@ export function CourseConsultationForm({
   const [error, setError] = useState("");
   const [privacyConsent, setPrivacyConsent] = useState(false);
   const [fields, setFields] = useState<ConsultationFields>({
-    name: initialName,
-    email: initialEmail,
+    name: "",
+    email: "",
     learningGoal: "",
     currentLevel: "",
     targetCourse: defaultTargetCourse ?? "not-sure",
@@ -71,7 +67,6 @@ export function CourseConsultationForm({
     preferredDate: "",
     preferredTime: "",
   });
-  const formRef = useRef<HTMLFormElement>(null);
 
   function updateField(
     event: ChangeEvent<HTMLInputElement | HTMLSelectElement>,
@@ -80,45 +75,41 @@ export function CourseConsultationForm({
     setFields((current) => ({ ...current, [name]: value }));
   }
 
-  function continueToDetails() {
-    const form = formRef.current;
-    if (!form) return;
-    if (form.checkValidity()) {
-      setStep(2);
-      setError("");
-    } else {
-      form.reportValidity();
-    }
-  }
-
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting) return;
+    if (step === 1) {
+      setStep(2);
+      setError("");
+      return;
+    }
+    if (!privacyConsent) return;
+    // Attribution is request-specific. Keep it outside the shared course HTML.
+    const query = new URLSearchParams(window.location.search);
+    const attribution = (key: string, fallback: string) => {
+      const value = formId === "consult" ? query.get(key) : null;
+      return value && /^[a-zA-Z0-9_.-]{1,80}$/.test(value) ? value : fallback;
+    };
     setSubmitting(true);
     setError("");
     try {
       const response = await fetch("/api/inquiries", {
         method: "POST",
+        signal: AbortSignal.timeout(30_000),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...fields,
           courseSlug: "course-consultation",
           sourcePage,
-          campaign,
-          leadSource,
+          campaign: attribution("campaign", campaign),
+          leadSource: attribution("leadSource", leadSource),
           privacyConsent,
         }),
       });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error);
+      if (!response.ok) throw new Error();
       setSent(true);
-    } catch (submitError) {
-      setError(
-        submitError instanceof Error
-          ? submitError.message
-          : zh
-            ? "提交失败，请稍后重试。"
-            : "Please try again.",
-      );
+    } catch {
+      setError(zh ? "暂时无法确认提交结果，请检查网络或联系我们。" : "We couldn’t confirm your request. Check your connection or contact us.");
     } finally {
       setSubmitting(false);
     }
@@ -139,7 +130,7 @@ export function CourseConsultationForm({
         </>
       )}
       {sent ? (
-        <div className="flex min-h-[360px] flex-col items-center justify-center text-center">
+        <div role="status" className="flex min-h-[360px] flex-col items-center justify-center text-center">
           <CheckCircle2 className="size-14 text-brand-green" />
           <h3 className="mt-5 text-2xl font-extrabold text-brand-navy">
             {zh ? "咨询预约已提交" : "Consultation request received"}
@@ -152,7 +143,7 @@ export function CourseConsultationForm({
         </div>
       ) : (
         <form
-          ref={formRef}
+          method="post"
           onSubmit={submit}
           className={showHeading ? "mt-6 grid gap-5" : "grid gap-5"}
         >
@@ -179,8 +170,8 @@ export function CourseConsultationForm({
                 </p>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <input required name="name" value={fields.name} onChange={updateField} placeholder={zh ? "姓名" : "Full name"} aria-label={zh ? "姓名" : "Full name"} className="course-input" />
-                <input required type="email" name="email" value={fields.email} onChange={updateField} placeholder={zh ? "Email 邮箱" : "Email address"} aria-label={zh ? "Email 邮箱" : "Email address"} className="course-input" />
+                <input required autoComplete="name" pattern=".*\S.*" name="name" value={fields.name} onChange={updateField} placeholder={zh ? "姓名" : "Full name"} aria-label={zh ? "姓名" : "Full name"} className="course-input" />
+                <input required autoComplete="email" type="email" name="email" value={fields.email} onChange={updateField} placeholder={zh ? "Email 邮箱" : "Email address"} aria-label={zh ? "Email 邮箱" : "Email address"} className="course-input" />
               </div>
               <select required name="learningGoal" value={fields.learningGoal} onChange={updateField} className="course-input" aria-label={zh ? "学习目标" : "Learning goal"}>
                 <option value="" disabled>{zh ? "学习目标" : "Learning goal"}</option>
@@ -190,7 +181,7 @@ export function CourseConsultationForm({
                 <option value="travel">{zh ? "旅行与文化" : "Travel and culture"}</option>
                 <option value="ib">IB Chinese</option>
               </select>
-              <button type="button" onClick={continueToDetails} className="brand-gradient inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-sm font-extrabold text-white">
+              <button type="submit" className="brand-gradient inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-sm font-extrabold text-white">
                 {zh ? "下一步" : "Continue"}
                 <ArrowRight size={16} />
               </button>
@@ -257,7 +248,7 @@ export function CourseConsultationForm({
               </label>
               {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-xs font-bold text-red-600">{error}</p>}
               <div className="grid gap-3 sm:grid-cols-[auto_1fr]">
-                <button type="button" onClick={() => setStep(1)} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-brand-blue px-5 text-sm font-extrabold text-brand-blue">
+                <button type="button" disabled={submitting} onClick={() => setStep(1)} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-brand-blue px-5 text-sm font-extrabold text-brand-blue">
                   <ArrowLeft size={16} />
                   {zh ? "返回" : "Back"}
                 </button>

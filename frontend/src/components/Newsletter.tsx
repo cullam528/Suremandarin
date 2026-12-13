@@ -1,42 +1,22 @@
-import { ArrowRight, Mail } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
-export function Newsletter({
-  title,
-  description,
-  locale = "en",
-}: {
-  title: string;
-  description: string;
-  locale?: Locale;
-}) {
+
+export function Newsletter({ title, description, locale }: { title: string; description: string; locale: Locale }) {
+  const zh = locale === "zh";
   return (
     <section className="sm-newsletter page-shell footer-gradient flex flex-col gap-6 rounded-t-2xl px-8 py-8 text-white md:flex-row md:items-center md:justify-between md:px-16">
-      <div className="flex items-center gap-4">
-        <Mail size={38} />
-        <div>
-          <h2 className="text-2xl font-bold">{title}</h2>
-          <p className="text-sm text-white/85">{description}</p>
-        </div>
+      <div>
+        <h2 className="text-2xl font-bold">{title}</h2>
+        <p className="mt-2 text-sm leading-6">{description}</p>
+        <p className="mt-1 text-sm">{zh ? "注册时可勾选接收学习邮件。" : "Opt in to learning emails when you register."}</p>
+        <Link className="mt-2 inline-block text-sm underline underline-offset-4" href={`/${locale}/about`}>
+          {zh ? "了解 SureMandarin 和我们的教学方式" : "About SureMandarin and our teaching approach"}
+        </Link>
       </div>
-      <form action={`/${locale}/courses/online-course`} method="get" className="relative z-10 flex w-full max-w-lg rounded-xl bg-white p-1.5 md:mr-20">
-        <input type="hidden" name="leadSource" value="footer-newsletter" />
-        <input type="hidden" name="campaign" value="footer-newsletter" />
-        <label className="flex-1">
-          <span className="sr-only">Email</span>
-          <input
-            type="email"
-            required
-            name="email"
-            placeholder={
-              locale === "zh" ? "请输入电子邮箱" : "Enter your email"
-            }
-            className="h-11 w-full bg-transparent px-4 text-sm text-brand-navy outline-none"
-          />
-        </label>
-        <button type="submit" className="flex items-center gap-2 rounded-lg bg-brand-soft px-5 text-sm font-bold text-brand-navy">
-          {locale === "zh" ? "订阅" : "Subscribe"} <ArrowRight size={15} />
-        </button>
-      </form>
+      <Link href={`/${locale}/register`} className="inline-flex min-h-12 shrink-0 items-center justify-center gap-3 rounded-xl bg-white px-6 text-sm font-bold text-brand-navy">
+        {zh ? "前往注册" : "Create an account"} <ArrowRight size={16} />
+      </Link>
     </section>
   );
 }

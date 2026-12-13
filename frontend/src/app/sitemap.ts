@@ -33,7 +33,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const other = courseGroups[otherIndex].find((item) => item.id === course.id) ?? courseGroups[otherIndex].find((item) => item.slug === course.slug);
       const paths = [{ locale, path: `/${locale}/courses/${course.slug}` }];
       if (other && other.seo?.noIndex !== true) paths.push({ locale: locales[otherIndex], path: `/${locales[otherIndex]}/courses/${other.slug}` });
-      entries.push({ url: absoluteUrl(`/${locale}/courses/${course.slug}`), lastModified: validContentDate(course.updatedAt), alternates: alternates(paths) });
+      entries.push({ url: absoluteUrl(`/${locale}/courses/${course.slug}`), lastModified: validContentDate(course.updatedAt), images: [absoluteUrl(course.image)], alternates: alternates(paths) });
     }
     for (const { category, articles } of articleGroups) {
       for (const article of articles[index].filter(isIndexableArticle)) {

@@ -2,9 +2,9 @@
 
 import { LogOut, Menu, UserCircle, X } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import type { GlobalData } from "@/lib/strapi";
+import Link from "next/link";
 import type { Locale } from "@/lib/i18n";
 import { ui } from "@/lib/i18n";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
@@ -13,7 +13,6 @@ export function Header({
   locale = "en",
   languageUrls,
 }: {
-  settings: GlobalData;
   locale?: Locale;
   languageUrls?: Partial<Record<Locale, string>>;
 }) {
@@ -24,9 +23,11 @@ export function Header({
   } | null>(null);
   const router = useRouter();
   const pathname = usePathname() ?? "";
+  const trigger = useRef<HTMLButtonElement>(null);
+  const zh = locale === "zh";
   const labels = ui[locale];
   const localizedNavigation = [
-    [labels.home, `/${locale}#home`],
+    [labels.home, `/${locale}`],
     [labels.courses, `/${locale}/courses`],
     [labels.daily, `/${locale}/daily`],
     [labels.levelTest, `/${locale}/level-test`],
@@ -43,27 +44,42 @@ export function Header({
     return currentPath === targetPath || currentPath.startsWith(`${targetPath}/`);
   };
   useEffect(() => {
+    const controller = new AbortController();
     fetch("/api/auth/session", {
+      signal: controller.signal,
       cache: "no-store",
       credentials: "include",
     })
       .then((r) => r.json())
       .then((data) => setUser(data.user))
-      .catch(() => setUser(null));
+      .catch(() => { if (!controller.signal.aborted) setUser(null); });
+    return () => controller.abort();
   }, []);
+  useEffect(() => {
+    if (!open) return;
+    function close(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    }
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [open]);
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
+    setOpen(false);
     setUser(null);
     router.push(`/${locale}`);
     router.refresh();
   }
   return (
     <header className="sm-site-header sticky top-0 z-50 bg-white/95 backdrop-blur">
-      <div className="sm-site-header-inner page-shell flex h-20 items-center gap-8">
-        <a
-          href={`/${locale}#home`}
+      <div className="sm-site-header-inner page-shell flex h-20 items-center gap-5">
+        <Link prefetch={false}
+          href={`/${locale}`}
           className="flex shrink-0 items-center gap-3"
-          aria-label="SureMandarin home"
+          aria-label={zh ? "SureMandarin 首页" : "SureMandarin home"}
         >
           <Image
             src="/images/suremandarin-logo.webp?v=20260811"
@@ -71,37 +87,37 @@ export function Header({
             width={325}
             height={70}
             priority
-            className="sm-site-logo h-auto w-[min(325px,62vw)] object-contain"
+            className="sm-site-logo h-auto w-[230px] object-contain"
           />
-        </a>
+        </Link>
         <nav
-          className="ml-auto hidden items-center gap-7 lg:flex"
-          aria-label="Primary navigation"
+          className="ml-auto hidden items-center gap-5 xl:flex"
+          aria-label={zh ? "主导航" : "Primary navigation"}
         >
           {localizedNavigation.map(([label, href]) => {
             const active = isActive(href);
             return (
-              <a
+              <Link prefetch={false}
                 key={label}
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={`py-7 text-sm font-semibold hover:text-brand-blue ${active ? "border-b-2 border-brand-blue text-brand-blue" : "text-brand-navy"}`}
               >
                 {label}
-              </a>
+              </Link>
             );
           })}
         </nav>
-        <div className="hidden items-center gap-4 lg:flex">
+        <div className="hidden items-center gap-4 xl:flex">
           {user ? (
             <>
-              <a
+              <Link prefetch={false}
                 href={`/${locale}/account`}
                 className="flex items-center gap-2 text-sm font-semibold text-brand-navy"
               >
                 <UserCircle size={18} />
-                {user.fullName || user.username || "My Account"}
-              </a>
+                <span className="max-w-24 truncate">{user.fullName || user.username || labels.account}</span>
+              </Link>
               <button
                 onClick={logout}
                 type="button"
@@ -113,41 +129,42 @@ export function Header({
             </>
           ) : (
             <>
-              <a
+              <Link prefetch={false}
                 href={`/${locale}/login`}
                 className="text-sm font-semibold text-brand-navy"
               >
                 {labels.login}
-              </a>
-              <a
+              </Link>
+              <Link prefetch={false}
                 href={`/${locale}/register`}
                 className="brand-gradient rounded-lg px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-blue-200"
               >
                 {labels.signup}
-              </a>
+              </Link>
             </>
           )}
           <LanguageSwitcher locale={locale} languageUrls={languageUrls} />
         </div>
         <button
           type="button"
-          className="sm-menu-trigger ml-auto rounded-xl p-2 text-brand-navy lg:hidden"
+          className="sm-menu-trigger ml-auto rounded-xl p-2 text-brand-navy xl:hidden"
           onClick={() => setOpen(!open)}
           aria-expanded={open}
-          aria-label="Toggle menu"
+          aria-label={zh ? "切换菜单" : "Toggle menu"}
+          ref={trigger}
         >
           {open ? <X /> : <Menu />}
         </button>
       </div>
       {open && (
         <nav
-          className="sm-mobile-menu border-t border-brand-line bg-white px-6 py-4 lg:hidden"
-          aria-label="Mobile navigation"
+          className="sm-mobile-menu absolute inset-x-0 max-h-[calc(100dvh-5rem)] overflow-auto border-t border-brand-line bg-white px-6 py-4 xl:hidden"
+          aria-label={zh ? "移动导航" : "Mobile navigation"}
         >
           {localizedNavigation.map(([label, href]) => {
             const active = isActive(href);
             return (
-              <a
+              <Link prefetch={false}
                 key={label}
                 href={href}
                 onClick={() => setOpen(false)}
@@ -155,15 +172,19 @@ export function Header({
                 className={`block border-b py-3 font-semibold ${active ? "border-brand-blue text-brand-blue" : "border-brand-line text-brand-navy"}`}
               >
                 {label}
-              </a>
+              </Link>
             );
           })}
-          <a
-            href={user ? `/${locale}/account` : `/${locale}/login`}
-            className="block py-3 font-semibold text-brand-blue"
-          >
-            {user ? labels.account : `${labels.login} / ${labels.signup}`}
-          </a>
+          <div className="flex items-center justify-between gap-4 py-3 font-bold text-brand-blue">
+            {user ? <>
+              <Link href={`/${locale}/account`}>{labels.account}</Link>
+              <button type="button" onClick={logout}>{labels.logout}</button>
+            </> : <>
+              <Link href={`/${locale}/login`}>{labels.login}</Link>
+              <Link href={`/${locale}/register`}>{labels.signup}</Link>
+            </>}
+            <LanguageSwitcher locale={locale} languageUrls={languageUrls} />
+          </div>
         </nav>
       )}
     </header>

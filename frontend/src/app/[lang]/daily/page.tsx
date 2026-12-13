@@ -33,7 +33,7 @@ export default async function DailyPage({ params }: { params: Promise<{ lang: st
   return (
     <>
       <SiteStructuredData locale={lang} global={global} />
-      <Header settings={global} locale={lang} />
+      <Header locale={lang} />
       <DailyChallengeApp locale={lang} days={days} isLoggedIn={Boolean(user)} />
       <Footer settings={global} locale={lang} />
     </>

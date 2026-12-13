@@ -1,5 +1,4 @@
 /* eslint-disable @next/next/no-head-element -- Shared App Router root document; the native IE detector must execute before hydration. */
-import Image from "next/image";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import type { Locale } from "@/lib/i18n";
 import "@/app/globals.css";
@@ -13,15 +12,15 @@ const legacyInternetExplorerDetector = `(function () {
   var isInternetExplorer = userAgent.indexOf("MSIE ") > -1 || userAgent.indexOf("Trident/") > -1;
   if (!isInternetExplorer) return;
 
-  var root = document.documentElement;
-  root.className += (root.className ? " " : "") + "legacy-ie";
-
-  var style = document.createElement("style");
-  style.type = "text/css";
-  var css = "html.legacy-ie #legacy-browser-warning{top:0;right:0;bottom:0;left:0;display:block!important}html.legacy-ie .legacy-browser-card{margin:0 auto}";
-  if (style.styleSheet) style.styleSheet.cssText = css;
-  else style.appendChild(document.createTextNode(css));
-  (document.getElementsByTagName("head")[0] || root).appendChild(style);
+  document.documentElement.className += " legacy-ie";
+  function showNotice() {
+    var notice = document.createElement("aside");
+    notice.id = "legacy-browser-warning";
+    notice.innerHTML = '<section class="legacy-browser-card"><img src="/icon.png" alt="SureMandarin" width="88" height="88"><h2 id="legacy-browser-title">请升级浏览器 / Please update your browser</h2><p>请使用 Edge、Chrome、Safari 或 Firefox 访问本站。</p><p>Open this site in Edge, Chrome, Safari or Firefox.</p><nav><a href="https://www.microsoft.com/edge/download">Microsoft Edge</a><a href="https://www.google.com/chrome/">Google Chrome</a></nav></section>';
+    document.body.appendChild(notice);
+  }
+  if (document.body) showNotice();
+  else document.addEventListener("DOMContentLoaded", showNotice);
 })();`;
 
 // Root layouts pass route params here; request headers/cookies are deliberately
@@ -39,38 +38,6 @@ export default function DocumentLayout({ children, locale }: Readonly<{
         />
       </head>
       <body className={`${jakarta.variable} font-sans antialiased`}>
-        <aside id="legacy-browser-warning" aria-labelledby="legacy-browser-title">
-          <section className="legacy-browser-card">
-            <Image
-              src="/icon.png"
-              alt="SureMandarin"
-              width={88}
-              height={88}
-              priority
-              unoptimized
-            />
-            <p className="legacy-browser-brand">SureMandarin</p>
-            <h2 id="legacy-browser-title">您的浏览器版本过旧</h2>
-            <p>
-              Internet Explorer 无法正常显示本网站。请使用 Microsoft Edge、
-              Google Chrome、Safari 或 Firefox 打开。
-            </p>
-            <hr />
-            <h2>Your browser is no longer supported</h2>
-            <p>
-              Internet Explorer cannot display this website correctly. Please
-              open SureMandarin in a modern browser.
-            </p>
-            <nav aria-label="Recommended browsers">
-              <a href="https://www.microsoft.com/edge/download" target="_blank" rel="noreferrer">
-                Download Microsoft Edge
-              </a>
-              <a href="https://www.google.com/chrome/" target="_blank" rel="noreferrer">
-                Download Google Chrome
-              </a>
-            </nav>
-          </section>
-        </aside>
         {children}
       </body>
     </html>

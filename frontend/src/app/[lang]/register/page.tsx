@@ -22,3 +22,5 @@ export default async function Page({
   if (!isLocale(lang)) notFound();
   return <AuthForm mode="register" locale={lang} />;
 }
+
+export { staticLocales as generateStaticParams } from "@/lib/i18n";

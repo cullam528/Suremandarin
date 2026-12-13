@@ -80,10 +80,13 @@ export function pageMetadata({
 }): Metadata {
   const languages = localizedUrls(path);
   const canonical = languages[locale];
-  title = contentText(seo?.metaTitle || title);
+  title = (seo?.metaTitle || title).split("|").map(contentText).filter(Boolean).join(" | ");
   description = contentText(seo?.metaDescription || description);
   noIndex = noIndex || seo?.noIndex === true || !indexingAllowed;
   const socialImage = absoluteUrl(seo?.shareImage || image);
+  const otherLanguage = locale === "zh" ? "en" : "zh-Hans";
+  const alternateLocale = !languageAlternates || languageAlternates[otherLanguage]
+    ? [locale === "zh" ? "en_US" : "zh_CN"] : undefined;
   const openGraphImage = {
     url: socialImage,
     alt: imageAlt || title,
@@ -105,7 +108,7 @@ export function pageMetadata({
           type: "article",
           siteName,
           locale: locale === "zh" ? "zh_CN" : "en_US",
-          alternateLocale: [locale === "zh" ? "en_US" : "zh_CN"],
+          alternateLocale,
           url: canonical,
           title,
           description,
@@ -119,7 +122,7 @@ export function pageMetadata({
           type: "website",
           siteName,
           locale: locale === "zh" ? "zh_CN" : "en_US",
-          alternateLocale: [locale === "zh" ? "en_US" : "zh_CN"],
+          alternateLocale,
           url: canonical,
           title,
           description,
@@ -186,6 +189,7 @@ export function siteStructuredData({
       description: seoCopy[locale].description,
       ...(socialLinks.length ? { sameAs: socialLinks } : {}),
       areaServed: "Worldwide",
+      subjectOf: { "@id": absoluteUrl(`/${locale}/about#page`) },
       knowsAbout: [
         "Mandarin Chinese",
         "Chinese language education",

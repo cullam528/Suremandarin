@@ -1,21 +1,16 @@
+import { SiteShell } from "@/components/site/SiteShell";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ContactWidget } from "@/components/ContactWidget";
 import { CourseList } from "@/components/CourseList";
-import { Footer } from "@/components/Footer";
-import { Header } from "@/components/Header";
 import { HeroSection } from "@/components/HeroSection";
 import { KnowledgeCenter } from "@/components/KnowledgeCenter";
 import { Newsletter } from "@/components/Newsletter";
-import { SiteStructuredData } from "@/components/seo/StructuredData";
 import { Testimonials } from "@/components/Testimonials";
 import { isLocale } from "@/lib/i18n";
 import { languagePaths } from "@/lib/content-seo";
 import { pageMetadata, seoCopy } from "@/lib/seo";
 import { getHomepageData, getHomepageSettings, getHomepageLanguagePaths } from "@/lib/strapi";
-export async function generateStaticParams() {
-  return [{ lang: "en" }, { lang: "zh" }];
-}
+export { staticLocales as generateStaticParams } from "@/lib/i18n";
 export async function generateMetadata({
   params,
 }: {
@@ -43,39 +38,28 @@ export default async function LocalizedHome({
   if (!isLocale(lang)) notFound();
   const d = await getHomepageData(lang);
   return (
-    <>
-      <SiteStructuredData locale={lang} global={d.global} />
-      <Header settings={d.global} locale={lang} />
-      <main>
-        <HeroSection slides={d.slides} locale={lang} />
-        <CourseList
-          courses={d.courses}
-          title={d.courseSectionTitle}
-          locale={lang}
-        />
-        <KnowledgeCenter
-          articles={d.articles}
-          title={d.knowledgeSectionTitle}
-          locale={lang}
-        />
-        <Testimonials
-          testimonials={d.testimonials}
-          title={d.testimonialSectionTitle}
-          locale={lang}
-        />
-        <Newsletter
-          title={d.newsletterTitle}
-          description={d.newsletterDescription}
-          locale={lang}
-        />
-      </main>
-      <ContactWidget
-        settings={{
-          ...d.global,
-          contactTitle: lang === "zh" ? "联系我们" : d.global.contactTitle,
-        }}
+    <SiteShell locale={lang}>
+      <HeroSection slides={d.slides} locale={lang} />
+      <CourseList
+        courses={d.courses}
+        title={d.courseSectionTitle}
+        locale={lang}
       />
-      <Footer settings={d.global} locale={lang} />
-    </>
+      <KnowledgeCenter
+        articles={d.articles}
+        title={d.knowledgeSectionTitle}
+        locale={lang}
+      />
+      <Testimonials
+        testimonials={d.testimonials}
+        title={d.testimonialSectionTitle}
+        locale={lang}
+      />
+      <Newsletter
+        title={d.newsletterTitle}
+        description={d.newsletterDescription}
+        locale={lang}
+      />
+    </SiteShell>
   );
 }

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { KnowledgeOverview } from "@/components/knowledge/KnowledgeOverview";
@@ -8,6 +9,7 @@ import { StructuredData } from "@/components/seo/StructuredData";
 import {
   getGlobalData,
   getKnowledgeArticles,
+  isIndexableArticle,
   knowledgeCategories,
   type KnowledgeCategorySlug,
 } from "@/lib/strapi";
@@ -34,6 +36,10 @@ export default async function KnowledgeIndex({
       getKnowledgeArticles(category as KnowledgeCategorySlug, lang),
     ),
   ]);
+  const reviewGuide = articleGroups.flat().find((item) =>
+    item.slug === "a-simple-spaced-repetition-plan" && item.categorySlug === "learning-strategies" && isIndexableArticle(item),
+  );
+  const zh = lang === "zh";
   return (
     <SiteShell locale={lang}>
       <StructuredData
@@ -76,7 +82,20 @@ export default async function KnowledgeIndex({
         }
         locale={lang}
       />
+      <section className="page-shell py-12">
+        <h2 className="text-2xl font-extrabold text-brand-navy">{zh ? "今天学的一句话，明天还能说出来吗？" : "Can you recall today’s phrase tomorrow?"}</h2>
+        <p className="mt-4 max-w-3xl leading-7 text-slate-600">
+          {zh ? "试着问朋友明天有没有空。先自己说一遍，再对照“你明天有空吗？”明天换个时间再问一次，比如“你今天下午有空吗？”" : <>Ask a friend if they are free tomorrow. Say it aloud before checking the Chinese, <span lang="zh-CN">你明天有空吗？</span> (Nǐ míngtiān yǒu kòng ma?). Tomorrow, change the time and ask about this afternoon.</>}
+        </p>
+        <div className="mt-5 flex flex-wrap gap-6 text-sm font-bold text-brand-blue">
+          {reviewGuide && <Link href={`/${lang}/knowledge/learning-strategies/${reviewGuide.slug}`}>{reviewGuide.title}</Link>}
+          <Link href={`/${lang}/knowledge/chinese-culture`}>{zh ? "了解中文称谓与交往习惯" : "Explore Chinese names and customs"}</Link>
+          <Link href={`/${lang}/daily`}>{zh ? "开始今天的口语练习" : "Practise a new phrase today"}</Link>
+        </div>
+      </section>
       <AppShowcase locale={lang} settings={global} headingLevel={2} />
     </SiteShell>
   );
 }
+
+export { staticLocales as generateStaticParams } from "@/lib/i18n";

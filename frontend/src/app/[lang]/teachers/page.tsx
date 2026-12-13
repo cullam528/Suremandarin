@@ -26,3 +26,5 @@ export default async function TeachersPage({
     </SiteShell>
   );
 }
+
+export { staticLocales as generateStaticParams } from "@/lib/i18n";

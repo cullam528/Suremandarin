@@ -16,7 +16,7 @@ export async function generateMetadata({
   return pageMetadata({
     locale: lang,
     path: "/theysay",
-    title: lang === "zh" ? "学员评价 | They Say" : "They Say | SureMandarin",
+    title: lang === "zh" ? "中文课程学员评价 | SureMandarin" : "Mandarin Course Reviews & Student Stories | SureMandarin",
     description:
       lang === "zh"
         ? "了解全球学习者在 SureMandarin 的真实学习体验。"
@@ -44,3 +44,5 @@ export default async function TheySayPage({
     </SiteShell>
   );
 }
+
+export { staticLocales as generateStaticParams } from "@/lib/i18n";

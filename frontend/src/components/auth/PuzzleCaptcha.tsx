@@ -214,10 +214,10 @@ export function PuzzleCaptcha({ locale, onChange }: {
     ? (zh ? "验证完成，可以继续。" : "Verified. You’re ready to continue.")
     : checking ? (zh ? "正在确认，请稍候…" : "Confirming your move…")
       : error || (loading ? (zh ? "正在准备验证图片…" : "Preparing the verification image…")
-        : (zh ? "按住蓝色手柄，拖到方块与虚线框重合后松开。" : "Hold the blue handle. Match the square to the outline, then release."));
+        : (zh ? "向右拖动滑块，让“中”字方块与虚线框重合后松开。" : "Slide the blue tile into the outline and release."));
 
   return (
-    <section ref={panel} className={styles.panel} aria-labelledby={id + "-title"} aria-busy={loading || checking}>
+    <section data-phase={phase} ref={panel} className={styles.panel} aria-labelledby={id + "-title"} aria-busy={loading || checking}>
       <div className={styles.heading}>
         <p id={id + "-title"}><ShieldCheck size={18} aria-hidden="true" />{zh ? "安全验证" : "Security check"}</p>
         <button type="button" onClick={refresh} disabled={loading} className={styles.refresh}
@@ -227,7 +227,7 @@ export function PuzzleCaptcha({ locale, onChange }: {
       </div>
       <div className={styles.scene} aria-hidden="true">
         {challenge && <Image key={challenge.token} src={challenge.image} alt="" width={600} height={240}
-          sizes="(max-width: 639px) calc(100vw - 88px), 520px" className={styles.image} loading="eager"
+          sizes="(max-width: 639px) calc(100vw - 88px), 470px" className={styles.image} loading="eager"
           onLoad={() => {
             if (activeToken.current !== challenge.token) return;
             setImageReady(true);
@@ -244,16 +244,16 @@ export function PuzzleCaptcha({ locale, onChange }: {
         {challenge && imageReady && <>
           <span className={styles.targetRail}><span className={styles.target} style={{ left: `${challenge.target}%` }} /></span>
           <span className={styles.piece + (verified ? " " + styles.completePiece : "")}>
-            {verified ? <Check size={20} /> : <span />}
+            {verified ? <Check size={20} /> : <span>中</span>}
           </span>
         </>}
       </div>
       <div ref={track} className={styles.track + (verified ? " " + styles.complete : "")} data-dragging={phase === "dragging" || undefined}>
         <span className={styles.fill} aria-hidden="true" />
-        <span className={styles.trackLabel} aria-hidden="true">{phase === "ready" && position === 0
+        <span className={styles.trackLabel} aria-hidden="true">{ready && position === 0
           ? (zh ? "按住手柄，向右拖动" : "Hold and slide right") : ""}</span>
         <button ref={handle} className={styles.slider} type="button" role="slider" disabled={!ready}
-          aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(position)} aria-orientation="horizontal"
+          aria-invalid={Boolean(error)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(position)} aria-orientation="horizontal"
           aria-label={zh ? "拖动安全验证滑块" : "Drag the verification slider"}
           aria-describedby={id + "-status " + id + "-keyboard"}
           onPointerDown={(event) => {

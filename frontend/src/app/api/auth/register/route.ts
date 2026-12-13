@@ -10,7 +10,7 @@ export async function POST(request: Request) {
         { status: 429 },
       );
     }
-    const { fullName, email, password, marketingConsent, privacyConsent, sourceChannel, captcha } =
+    const { locale, fullName, email, password, marketingConsent, privacyConsent, sourceChannel, captcha } =
       await request.json();
     if (!verifyPuzzleProof(captcha)) {
       return NextResponse.json(
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
         displayName: String(fullName).trim(),
         registrationSource,
         registrationPlatform: "web",
-        preferredLanguage: "en",
+        preferredLanguage: locale === "zh" ? "zh-CN" : "en",
         marketingConsent: Boolean(marketingConsent),
         privacyPolicyVersion: "2026-08",
         privacyConsentAt: new Date().toISOString(),

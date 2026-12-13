@@ -59,12 +59,12 @@ test('retired Facebook and unsupported providers cannot start website OAuth', as
   }
 });
 
-function callbackHarness({ result = { jwt: 'synthetic-session' }, ok = true, failure, invalidJson = false } = {}) {
+function callbackHarness({ savedContext = context, result = { jwt: 'synthetic-session' }, ok = true, failure, invalidJson = false } = {}) {
   const sessions = [], requests = [], deleted = [];
   const { GET } = load('app/api/auth/oauth/callback/[provider]/route.ts', {
     'next/server': { NextResponse },
     'next/headers': { cookies: async () => ({
-      get: () => ({ value: Buffer.from(JSON.stringify(context)).toString('base64url') }),
+      get: () => ({ value: Buffer.from(JSON.stringify(savedContext)).toString('base64url') }),
       delete: (name) => deleted.push(name),
     }) },
     '@/lib/auth': { STRAPI_URL: backend, setAuthCookie: async (token) => sessions.push(token) },
@@ -139,3 +139,20 @@ for (const locale of ['en', 'zh']) for (const mode of ['login', 'register']) {
     assert.doesNotMatch(html, /facebook/i);
   });
 }
+
+test('daily challenge sign-in returns only to a local daily page, including after cancellation', async () => {
+  const { GET } = load('app/api/auth/oauth/[provider]/route.ts', {
+    'next/server': { NextResponse }, '@/lib/auth': { STRAPI_URL: backend },
+  });
+  const start = await GET(new Request(origin + '/api/auth/oauth/google?locale=zh&daily=1'), params('google'));
+  const savedContext = JSON.parse(Buffer.from(start.cookies.get(contextCookie).value, 'base64url').toString());
+  const url = origin + '/api/auth/oauth/callback/google';
+  const harness = callbackHarness({ savedContext });
+  const success = await harness.GET(new Request(url + '?access_token=test'), params('google'));
+  assert.equal(success.headers.get('location'), origin + '/zh/daily');
+  const retry = await harness.GET(new Request(url + '?error=access_denied'), params('google'));
+  assert.equal(new URL(retry.headers.get('location')).searchParams.get('redirect'), '/zh/daily');
+  const bad = callbackHarness({ savedContext: { ...savedContext, daily: 'https://example.org' } });
+  const fallback = await bad.GET(new Request(url + '?access_token=test'), params('google'));
+  assert.equal(fallback.headers.get('location'), origin + '/zh/account/profile');
+});

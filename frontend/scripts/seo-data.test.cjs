@@ -411,3 +411,11 @@ test('missing or failed ownership endpoints fail closed rather than recreate wit
   cached.nextRender();
   assert.equal(await cached.api.getKnowledgeArticle('how-to-practise-tones', 'study-tips', 'en'), null);
 });
+
+test('published course lookup and metadata include records beyond the first 100', async () => {
+  const records = Array.from({ length: 103 }, (_, index) => course('course-' + index));
+  const { api, requests } = loader({ courses: { en: records } });
+  assert.equal((await api.getCourseCatalogData('en')).length, 103);
+  assert.equal((await api.getCourseDetailData('course-102', 'en')).course.slug, 'course-102');
+  assert.deepEqual(requests.filter((url) => url.pathname === '/api/courses').map((url) => url.searchParams.get('pagination[page]')), ['1', '2']);
+});

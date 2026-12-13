@@ -10,7 +10,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   return isLocale(lang) ? pageMetadata({
     locale: lang,
     title: lang === "zh" ? "关于 SureMandarin | 专业中文培训机构" : "About SureMandarin | Chinese Language School",
-    description: lang === "zh" ? "了解 SureMandarin 的中文培训理念、教师团队和面向全球学习者的课程服务。" : "Discover SureMandarin's teaching approach, experienced teachers, and practical Chinese courses for learners worldwide.",
+    description: lang === "zh" ? "了解 SureMandarin 的中文培训理念、教师团队和面向全球学习者的课程服务。" : "Meet Jessica, the founder of SureMandarin, and explore how our teachers combine Mandarin lessons with conversation practice and Chinese culture.",
     path: "/about",
   }) : {};
 }
@@ -31,3 +31,5 @@ export default async function AboutPage({
     </SiteShell>
   );
 }
+
+export { staticLocales as generateStaticParams } from "@/lib/i18n";

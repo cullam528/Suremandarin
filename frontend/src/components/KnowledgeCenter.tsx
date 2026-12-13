@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Image from "next/image";
 import {
   ArrowRight,
@@ -38,14 +39,14 @@ export function KnowledgeCenter({
             return (
               <article
                 key={article.id}
-                className="sm-home-knowledge-card overflow-hidden rounded-2xl border border-brand-line bg-white"
+                className="sm-home-knowledge-card relative overflow-hidden rounded-2xl border border-brand-line bg-white"
               >
                 <div className="relative h-48">
                   <Image
                     src={article.image}
                     alt={article.imageAlt}
                     fill
-                    sizes="(max-width: 640px) 100vw, 25vw"
+                    sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, (min-width: 1352px) 330px, 25vw"
                     className="object-cover"
                   />
                 </div>
@@ -63,18 +64,27 @@ export function KnowledgeCenter({
                   <p className="mt-2 text-sm leading-6 text-slate-500">
                     {article.excerpt}
                   </p>
-                  <a
+                  <Link prefetch={false}
+                    aria-label={article.title}
                     href={`/${locale}/knowledge/${article.slug}`}
-                    className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-brand-blue"
+                    className="after:absolute after:inset-0 after:z-10 mt-4 inline-flex items-center gap-1 text-sm font-bold text-brand-blue"
                   >
-                    {locale === "zh" ? "阅读全文" : "Read more"}{" "}
+                    {locale === "zh" ? "浏览专题" : "Explore topic"}{" "}
                     <ArrowRight size={15} />
-                  </a>
+                  </Link>
                 </div>
               </article>
             );
           })}
         </div>
+        <nav aria-label={locale === "zh" ? "自主学习" : "Self-study resources"} className="mt-8 flex flex-wrap justify-center gap-x-8 gap-y-4 text-sm font-bold text-brand-blue">
+          <Link href={`/${locale}/knowledge`} className="hover:underline">
+            {locale === "zh" ? "浏览全部中文学习指南" : "Browse all Chinese learning guides"}
+          </Link>
+          <Link href={`/${locale}/daily`} className="hover:underline">
+            {locale === "zh" ? "试试七天中文口语挑战" : "Try the seven-day Mandarin speaking challenge"}
+          </Link>
+        </nav>
       </div>
     </section>
   );

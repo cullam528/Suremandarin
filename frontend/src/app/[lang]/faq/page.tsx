@@ -52,3 +52,5 @@ export default async function FaqPage({
     </SiteShell>
   );
 }
+
+export { staticLocales as generateStaticParams } from "@/lib/i18n";

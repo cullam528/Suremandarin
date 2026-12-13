@@ -17,8 +17,8 @@ export async function generateMetadata({
         locale: lang,
         title:
           lang === "zh"
-            ? "中文培训课程 | SureMandarin"
-            : "Chinese Courses | SureMandarin",
+            ? "中文课程对比｜一对一、小组、在线与 IB 辅导 | SureMandarin"
+            : "Compare Mandarin Courses | Private, Group & Online | SureMandarin",
         description:
           lang === "zh"
             ? "浏览 SureMandarin 一对一、小组、游学、IB、在线和专属中文培训课程，找到适合你的学习方案。"
@@ -48,10 +48,11 @@ export default async function CoursesPage({
               position: index + 1,
               item: {
                 "@type": "Course",
+                "@id": absoluteUrl(`/${lang}/courses/${course.slug}#course`),
                 name: course.title,
                 description: course.summary,
                 url: absoluteUrl(`/${lang}/courses/${course.slug}`),
-                provider: { "@type": "EducationalOrganization", name: "SureMandarin" },
+                provider: { "@type": "EducationalOrganization", "@id": absoluteUrl("/#organization"), name: "SureMandarin" },
               },
             })),
           },
@@ -65,3 +66,5 @@ export default async function CoursesPage({
     </SiteShell>
   );
 }
+
+export { staticLocales as generateStaticParams } from "@/lib/i18n";

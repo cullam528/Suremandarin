@@ -18,7 +18,7 @@ export async function generateMetadata({
         title:
           lang === "zh"
             ? "Cookie 政策 | SureMandarin"
-            : "Cookie Policy | SureMandarin",
+            : "Cookies & Browser Storage for Mandarin Learners | SureMandarin",
       })
     : {};
 }
@@ -35,3 +35,5 @@ export default async function CookiesPage({
     </SiteShell>
   );
 }
+
+export { staticLocales as generateStaticParams } from "@/lib/i18n";
