@@ -25,7 +25,22 @@ function publicSnapshot<Args extends unknown[], Result>(
   name: string,
   read: (...args: Args) => Promise<Result>,
 ) {
-  return cache(unstable_cache(read, ["suremandarin-public-v1", STRAPI_URL, name], {
+  // Different page renders can revalidate the same public snapshot at once.
+  // Share only the active read; Next still owns freshness and failure recovery.
+  const pending = new Map<string, Promise<Result>>();
+  async function refresh(...args: Args) {
+    const key = JSON.stringify(args);
+    const current = pending.get(key);
+    if (current) return current;
+    const reading = read(...args);
+    pending.set(key, reading);
+    try {
+      return await reading;
+    } finally {
+      pending.delete(key);
+    }
+  }
+  return cache(unstable_cache(refresh, ["suremandarin-public-v1", STRAPI_URL, name, read.toString()], {
     revalidate: 60,
     tags: ["strapi-homepage", `strapi-${name}`],
   }));
@@ -324,17 +339,16 @@ function fallbackKnowledgeBody(category: KnowledgeCategorySlug, locale: Locale, 
   return `## ${title}\n\n${topic.en.excerpt}\n\n### A practical way to begin\n1. Read this piece in three minutes and circle one expression you want to keep.\n2. Use it once in a note, conversation, or voice practice today.\n3. Review it after 24 hours and write down the moment that still feels difficult.\n\n### A SureMandarin learning note\n${categoryTip[category]}\n\n> Practice ${index + 1}: do not aim to finish everything at once. Help one useful phrase enter your real life.`;
 }
 
-function getFallbackKnowledgeArticles(category: KnowledgeCategorySlug, locale: Locale): ArticleDetailData[] {
-  return fallbackKnowledgeTopics[category].map((topic, index) => {
-    const guide = editorialGuides[topic.slug]?.[locale];
-    const body = guide?.body ?? fallbackKnowledgeBody(category, locale, topic, index);
-    return {
+function fallbackArticle(category: KnowledgeCategorySlug, locale: Locale, topic: KnowledgeTopic, index: number): ArticleDetailData {
+  const guide = editorialGuides[topic.slug]?.[locale];
+  const body = guide?.body ?? fallbackKnowledgeBody(category, locale, topic, index);
+  return {
     id: `fallback-${category}-${index + 1}`,
     title: topic[locale].title,
     slug: topic.slug,
     excerpt: guide?.excerpt ?? topic[locale].excerpt,
     image: topic.image,
-    imageAlt: `${topic[locale].title} — SureMandarin Knowledge Center`,
+    imageAlt: topic[locale].title,
     body,
     authorName: "SureMandarin Editorial Team",
     publishDate: "",
@@ -343,7 +357,21 @@ function getFallbackKnowledgeArticles(category: KnowledgeCategorySlug, locale: L
     categorySlug: category,
     isSample: !guide,
     seo: { noIndex: !guide },
-  }; });
+  };
+}
+
+// Only immutable editorial material is shared across requests. CMS ownership
+// and withdrawals are evaluated against the current snapshot on every read.
+const curatedArticles = new Map<string, ArticleDetailData[]>();
+function getFallbackKnowledgeArticles(category: KnowledgeCategorySlug, locale: Locale) {
+  const key = locale + ":" + category;
+  let items = curatedArticles.get(key);
+  if (!items) {
+    items = fallbackKnowledgeTopics[category].flatMap((topic, index) =>
+      Object.hasOwn(editorialGuides, topic.slug) ? [fallbackArticle(category, locale, topic, index)] : []);
+    curatedArticles.set(key, items);
+  }
+  return items;
 }
 
 function mediaUrl(media: StrapiMedia, fallback?: string) {
@@ -740,25 +768,23 @@ export const getCourseDetailData = cache(async function getCourseDetailData(
   slug: string,
   locale: Locale = "en",
 ): Promise<CourseDetailData | null> {
-  const [records, catalog] = await Promise.all([
+  const [records, catalog, global, testimonials] = await Promise.all([
     getEffectiveCourseRecords(locale),
     getCourseCatalogData(locale),
-  ]);
-  const raw = records.find((item) => item.slug === slug);
-  if (!raw) return null;
-  const [global, testimonials] = await Promise.all([
     getGlobalData(locale),
     optionalDecoration("testimonials", () => getTestimonialsData(locale), []),
   ]);
+  const raw = records.find((item) => item.slug === slug);
+  if (!raw) return null;
   const base = catalog.find((item) => item.slug === slug);
   if (!base) return null;
   return {
     course: {
       ...base,
-      audience: String(raw.audience ?? "Adults and young learners"),
-      level: String(raw.level ?? "All levels"),
-      deliveryMode: String(raw.deliveryMode ?? "Online or in person"),
-      duration: String(raw.duration ?? "Flexible schedule"),
+      audience: String(raw.audience || (locale === "zh" ? "咨询适合人群" : "Ask about suitability")),
+      level: String(raw.level || (locale === "zh" ? "咨询所需水平" : "Check entry level")),
+      deliveryMode: String(raw.deliveryMode || (locale === "zh" ? "咨询授课方式" : "Ask about format")),
+      duration: String(raw.duration || (locale === "zh" ? "咨询课程安排" : "Ask about timing")),
     },
     global,
     testimonials,
@@ -866,7 +892,15 @@ export const getKnowledgeArticle = cache(async function getKnowledgeArticle(
   locale: Locale = "en",
 ) {
   const articles = await getKnowledgeArticles(category, locale);
-  return articles.find((article) => article.slug === slug) ?? null;
+  const published = articles.find((article) => article.slug === slug);
+  if (published) return published;
+  // Keep direct legacy links working without generating forty sample bodies
+  // for each language on every directory, sitemap and article request.
+  if (Object.hasOwn(editorialGuides, slug)) return null;
+  const topics = fallbackKnowledgeTopics[category];
+  const index = topics.findIndex((topic) => topic.slug === slug);
+  if (index < 0 || (await getKnowledgeSnapshot(locale)).ownedSlugs.includes(slug)) return null;
+  return fallbackArticle(category, locale, topics[index], index);
 });
 
 export function isIndexableArticle(article: ArticleDetailData) {

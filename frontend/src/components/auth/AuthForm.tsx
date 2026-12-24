@@ -28,6 +28,7 @@ export function AuthForm({
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [confirmationRequired, setConfirmationRequired] = useState(false);
   const [referralCode, setReferralCode] = useState("");
   const [inviterName, setInviterName] = useState("");
   const [sourceChannel, setSourceChannel] = useState("website");
@@ -108,7 +109,11 @@ export function AuthForm({
           captcha: { ...captchaProof, trap: fd.get("company") },
         };
     try {
-      await sendAuthRequest(`/api/auth/${mode}`, payload, locale);
+      const response = await sendAuthRequest(`/api/auth/${mode}`, payload, locale);
+      if (register && response.confirmationRequired) {
+        setConfirmationRequired(true);
+        return;
+      }
     } catch (error) {
       setError(error instanceof Error ? error.message : (zh ? "请稍后重试。" : "Please try again."));
       setCaptchaProof(null);
@@ -158,8 +163,10 @@ export function AuthForm({
             className="flex justify-center"
           >
             <Image
-            src="/images/suremandarin-logo.webp?v=20260811"
+              src="/images/suremandarin-logo.webp?v=20260811"
               alt="SureMandarin logo"
+              sizes="210px"
+              loading="eager"
               width={264}
               height={56}
               className="h-auto w-[min(210px,100%)] object-contain"
@@ -202,6 +209,11 @@ export function AuthForm({
               </div>
             </div>
           )}
+          {confirmationRequired ? (
+            <p role="status" className="mt-5 rounded-xl bg-teal-50 p-4 text-teal-900">
+              {zh ? "请查收确认邮件，完成邮箱验证后再登录。" : "Check your email to confirm your registration before signing in."}
+            </p>
+          ) : (
           <form onSubmit={submit} className="mt-5 grid gap-3" method="post">
             {register && (
               <label className="auth-field">
@@ -320,7 +332,8 @@ export function AuthForm({
                     : "Sign in"}
             </button>
           </form>
-          <div className="my-5 flex items-center gap-3 text-xs text-slate-400">
+          )}
+          <div className="my-5 flex items-center gap-3 text-xs text-slate-600">
             <span className="h-px flex-1 bg-brand-line" />
             {zh ? "或使用以下账号继续" : "OR CONTINUE WITH"}
             <span className="h-px flex-1 bg-brand-line" />

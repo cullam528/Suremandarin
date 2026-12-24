@@ -86,6 +86,7 @@ export function Header({
             alt="SureMandarin logo"
             width={325}
             height={70}
+            sizes="(max-width: 362px) 58vw, (max-width: 767px) 210px, 230px"
             priority
             className="sm-site-logo h-auto w-[230px] object-contain"
           />

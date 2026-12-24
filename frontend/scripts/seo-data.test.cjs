@@ -102,7 +102,7 @@ function loader({ courses = {}, articles = {}, homes = {}, globals = {}, testimo
     return loadedModule.exports;
   }
   return {
-    api: load('strapi'), requests, controls,
+    api: load('strapi'), helpers: load('content-seo'), courseCopy: load('course-content'), requests, controls,
     nextRender({ stale = true } = {}) {
       requestCaches.forEach((results) => results.clear());
       if (stale) snapshots.forEach((entry) => { entry.stale = true; });
@@ -299,6 +299,35 @@ test('curated code-managed guides retain authored content without fabricated pub
       assert.match(guide.body, /\n## /);
     }
     assert(guides.filter((guide) => guide.isSample).every((guide) => guide.seo.noIndex === true));
+  }
+});
+
+test('legacy samples are available on demand, not in public lists or indexing feeds', async () => {
+  const { api } = loader();
+  for (const locale of ['zh', 'en']) {
+    const slug = 'five-minute-vocabulary-review';
+    const list = await api.getKnowledgeArticles('study-tips', locale);
+    assert(!list.some((item) => item.slug === slug));
+    const sample = await api.getKnowledgeArticle(slug, 'study-tips', locale);
+    assert(sample.isSample && sample.body && sample.seo.noIndex);
+    assert.equal(api.isIndexableArticle(sample), false);
+  }
+});
+
+test('generated excerpts do not repeat the opening of the body in search snippets', () => {
+  const { helpers } = loader();
+  for (const opening of ['跟老师练声调', 'Practice Mandarin']) {
+    const body = opening + ' 你好。';
+    assert.equal(helpers.searchDescription(opening, body), body);
+    assert.equal(helpers.searchDescription(opening), opening);
+  }
+});
+
+test('untemplated courses do not inherit the private lesson template', () => {
+  const { courseCopy } = loader();
+  for (const locale of ['en', 'zh']) {
+    assert.equal(courseCopy.getLocalizedCoursePageContent('new-mandarin-course', locale), null);
+    assert(courseCopy.getLocalizedCoursePageContent('private-course', locale).title);
   }
 });
 

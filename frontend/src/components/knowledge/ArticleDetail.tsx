@@ -138,7 +138,7 @@ function renderBlockNoteBlock(block: ArticleBlock, index: number, locale: Locale
       const url = block.props?.url ? contentAssetUrl(block.props.url) : '';
       const video = getVideoEmbed(url);
       if (video?.kind === 'file') return <video key={key} className="my-8 w-full rounded-2xl bg-slate-950 shadow-lg" controls playsInline preload="metadata" src={video.src} />;
-      if (video?.kind === 'youtube' || video?.kind === 'vimeo') return <span key={key} className="my-8 block aspect-video overflow-hidden rounded-2xl bg-slate-950 shadow-lg"><iframe className="h-full w-full" src={video.src} title={locale === 'zh' ? '文章视频' : 'Article video'} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /></span>;
+      if (video?.kind === 'youtube' || video?.kind === 'vimeo') return <span key={key} className="my-8 block aspect-video overflow-hidden rounded-2xl bg-slate-950 shadow-lg"><iframe loading="lazy" className="h-full w-full" src={video.src} title={locale === 'zh' ? '文章视频' : 'Article video'} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /></span>;
       return null;
     }
     case 'audio':
@@ -219,7 +219,7 @@ function renderBlock(block: ArticleBlock, index: number, locale: Locale): ReactN
     case 'video': {
       const video = getVideoEmbed(blockText(block));
       if (video?.kind === 'file') return <video key={key} className="my-8 w-full rounded-2xl bg-slate-950 shadow-lg" controls playsInline preload="metadata" src={video.src} />;
-      if (video?.kind === 'youtube' || video?.kind === 'vimeo') return <span key={key} className="my-8 block aspect-video overflow-hidden rounded-2xl bg-slate-950 shadow-lg"><iframe className="h-full w-full" src={video.src} title={locale === 'zh' ? '文章视频' : 'Article video'} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /></span>;
+      if (video?.kind === 'youtube' || video?.kind === 'vimeo') return <span key={key} className="my-8 block aspect-video overflow-hidden rounded-2xl bg-slate-950 shadow-lg"><iframe loading="lazy" className="h-full w-full" src={video.src} title={locale === 'zh' ? '文章视频' : 'Article video'} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /></span>;
       return <p key={key} className="my-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-500">{locale === 'zh' ? '视频链接待填写' : 'Video URL is not available yet.'}</p>;
     }
     case 'divider': return <hr key={key} className="my-10 border-slate-200" />;
@@ -350,7 +350,7 @@ export function ArticleDetail({
                       if (video?.kind === "youtube" || video?.kind === "vimeo") {
                         return (
                           <span className="my-8 block aspect-video overflow-hidden rounded-2xl bg-slate-950 shadow-lg">
-                            <iframe
+                            <iframe loading="lazy"
                               className="h-full w-full"
                               src={video.src}
                               title={locale === "zh" ? "文章视频" : "Article video"}

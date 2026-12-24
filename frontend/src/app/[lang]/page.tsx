@@ -8,7 +8,8 @@ import { Newsletter } from "@/components/Newsletter";
 import { Testimonials } from "@/components/Testimonials";
 import { isLocale } from "@/lib/i18n";
 import { languagePaths } from "@/lib/content-seo";
-import { pageMetadata, seoCopy } from "@/lib/seo";
+import { absoluteUrl, pageMetadata, seoCopy } from "@/lib/seo";
+import { StructuredData } from "@/components/seo/StructuredData";
 import { getHomepageData, getHomepageSettings, getHomepageLanguagePaths } from "@/lib/strapi";
 export { staticLocales as generateStaticParams } from "@/lib/i18n";
 export async function generateMetadata({
@@ -39,6 +40,25 @@ export default async function LocalizedHome({
   const d = await getHomepageData(lang);
   return (
     <SiteShell locale={lang}>
+      <StructuredData data={{
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "@id": absoluteUrl(`/${lang}#page`),
+        url: absoluteUrl(`/${lang}`),
+        name: d.slides[0].title.replace(/\s+/g, " "),
+        description: d.slides[0].description,
+        inLanguage: lang === "zh" ? "zh-CN" : "en",
+        isPartOf: { "@id": absoluteUrl("/#website") },
+        mainEntity: { "@id": absoluteUrl("/#organization") },
+        hasPart: d.courses.filter((course) => course.slug && !course.seo?.noIndex).map((course) => ({
+          "@type": "Course",
+          "@id": absoluteUrl(`/${lang}/courses/${course.slug}#course`),
+          name: course.title,
+          description: course.summary,
+          url: absoluteUrl(`/${lang}/courses/${course.slug}`),
+          provider: { "@id": absoluteUrl("/#organization") },
+        })),
+      }} />
       <HeroSection slides={d.slides} locale={lang} />
       <CourseList
         courses={d.courses}

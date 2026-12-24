@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { Star } from "lucide-react";
+import { ReviewStars } from "./ReviewStars";
 import { SectionHeading } from "./SectionHeading";
 import { TestimonialSubmission } from "./TestimonialSubmission";
 import type { TestimonialData } from "@/lib/strapi";
@@ -55,18 +55,7 @@ export function Testimonials({
                         {student.country}
                       </span>
                     </div>
-                    <div
-                      className="flex gap-1 text-brand-orange"
-                      aria-label={
-                        locale === "zh"
-                          ? `${student.rating} 星（满分 5 星）`
-                          : `${student.rating} out of 5 stars`
-                      }
-                    >
-                      {Array.from({ length: student.rating }).map((_, i) => (
-                        <Star key={i} size={15} fill="currentColor" />
-                      ))}
-                    </div>
+                    <ReviewStars rating={student.rating} locale={locale} />
                   </div>
                   <blockquote className="mt-3 text-sm leading-6 text-slate-500">
                     “{student.quote}”

@@ -111,6 +111,22 @@ const testimonial = (name = 'Synthetic learner') => ({
   documentId: 'synthetic-testimonial', studentName: name, quote: 'A synthetic review used only in tests.', enabled: true,
 });
 
+test('simultaneous public page renders share only the in-flight read for their locale', async () => {
+  const { promise, resolve } = Promise.withResolvers();
+  const loader = cmsLoader({ respond: async (url) => {
+    await promise;
+    return { data: [testimonial(url.searchParams.get('locale') || 'en')] };
+  } });
+  const read = (lang) => render(storage(), () => loader.api.getTestimonialsData(lang));
+  const results = Promise.all([read('en'), read('en'), read('zh')]);
+  await new Promise((done) => setImmediate(done));
+  resolve();
+  assert.deepEqual((await results).map((items) => items[0].name), ['en', 'en', 'zh']);
+  assert.equal(loader.requests.length, 2);
+  await read('en');
+  assert.equal(loader.requests.length, 3, 'completed reads are not retained outside the framework cache');
+});
+
 for (const staticGeneration of [true, false]) {
   test(`real Next cache retains the last good public snapshot on ${staticGeneration ? 'static foreground' : 'dynamic background'} refresh failure`, async (t) => {
     const logged = [];

@@ -26,6 +26,7 @@ function load(relativePath) {
       return React.createElement('a', attributes);
     } };
     if (name.endsWith('/TestimonialSubmission')) return { TestimonialSubmission: () => null };
+    if (name.endsWith('/ReviewStars')) return load('components/ReviewStars.tsx');
     if (name.endsWith('/SectionHeading')) return { SectionHeading: ({ title }) => React.createElement('h2', null, title) };
     if (name.endsWith('/LanguageSwitcher')) return { LanguageSwitcher: () => null };
     if (name === '@/lib/learning-guide') return { getLearningFaqs: () => [] };

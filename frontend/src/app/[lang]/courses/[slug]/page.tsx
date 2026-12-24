@@ -7,6 +7,7 @@ import { absoluteUrl, breadcrumbStructuredData, pageMetadata } from "@/lib/seo";
 import { getCourseDetailData, getCourseCatalogData, getCourseLanguagePaths } from "@/lib/strapi";
 import { languagePaths } from "@/lib/content-seo";
 import { StructuredData } from "@/components/seo/StructuredData";
+import { getCourseComparisons } from "@/lib/learning-guide";
 
 export async function generateStaticParams() {
   const groups = await Promise.all(locales.map(async (lang) =>
@@ -28,7 +29,9 @@ export async function generateMetadata({
   return pageMetadata({
         locale: lang,
         title: lang === "en" && !/chinese|mandarin/i.test(course.title)
-          ? `${course.title} — Learn Mandarin | SureMandarin` : `${course.title} | SureMandarin`,
+          ? `${course.title} for Mandarin Learners | SureMandarin`
+          : lang === "zh" && !/中文|汉语/.test(course.title)
+            ? `${course.title}｜中文培训 | SureMandarin` : `${course.title} | SureMandarin`,
         description: course.summary,
         path: `/courses/${slug}`,
         image: course.image,
@@ -53,6 +56,7 @@ export default async function LocalizedCourse({
     ...Object.fromEntries(translations.map((item) => [item.locale, item.path])),
   };
   const courseUrl = absoluteUrl(`/${lang}/courses/${slug}`);
+  const comparison = getCourseComparisons(lang).find((item) => item.slug === slug);
   return (
     <SiteShell locale={lang} languageUrls={languageUrls}>
       <StructuredData
@@ -74,8 +78,8 @@ export default async function LocalizedCourse({
               name: "SureMandarin",
               url: absoluteUrl("/"),
             },
-            educationalLevel: d.course.level,
-            audience: { "@type": "Audience", audienceType: d.course.audience },
+            teaches: comparison?.focus,
+            audience: comparison ? { "@type": "EducationalAudience", audienceType: comparison.audience } : undefined,
           },
           breadcrumbStructuredData([
             { name: lang === "zh" ? "首页" : "Home", path: `/${lang}` },

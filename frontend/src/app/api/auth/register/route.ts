@@ -52,6 +52,7 @@ export async function POST(request: Request) {
         privacyConsentAt: new Date().toISOString(),
       }),
       cache: "no-store",
+      signal: AbortSignal.timeout(40_000),
     });
     const result = await response.json();
     if (!response.ok)
@@ -59,6 +60,9 @@ export async function POST(request: Request) {
         { error: result?.error?.message ?? "Registration was not completed." },
         { status: response.status },
       );
+    if (!result?.jwt && result?.user?.id) {
+      return NextResponse.json({ confirmationRequired: true }, { status: 202 });
+    }
     await setAuthCookie(result.jwt);
     return NextResponse.json({ user: result.user });
   } catch {

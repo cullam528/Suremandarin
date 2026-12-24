@@ -39,6 +39,7 @@ export function PuzzleCaptcha({ locale, onChange }: {
   const geometry = useRef({ width: 0, thumb: 52 });
   const gesture = useRef(emptyGesture());
   const activeToken = useRef<string | null>(null);
+  const previousImage = useRef("");
   const frame = useRef<number | null>(null);
   const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -85,7 +86,10 @@ export function PuzzleCaptcha({ locale, onChange }: {
       setLoading(false);
       setError(zh ? "验证加载超时，请点击右上角重试。" : "Verification timed out. Use the refresh button to retry.");
     }, 15_000);
-    void fetch("/api/security/puzzle", { cache: "no-store", signal: controller.signal })
+    void fetch("/api/security/puzzle", {
+      cache: "no-store", signal: controller.signal,
+      headers: previousImage.current ? { "X-Previous-Image": previousImage.current } : undefined,
+    })
       .then(async (response) => {
         const result = await response.json();
         if (!response.ok || typeof result.token !== "string" || !Number.isFinite(result.target)
@@ -96,6 +100,7 @@ export function PuzzleCaptcha({ locale, onChange }: {
         }
         if (controller.signal.aborted) return;
         activeToken.current = result.token;
+        previousImage.current = result.image;
         setChallenge({ ...result, expiresAt: Date.now() + Math.min(result.expiresIn, 300) * 1000 - 5_000 });
         // Image onLoad, not the JSON response, unlocks the drag handle.
       })
@@ -161,7 +166,7 @@ export function PuzzleCaptcha({ locale, onChange }: {
     if (Math.abs(current.position - challenge.target) > 4 || current.moves < 3) {
       setError(current.moves < 3
         ? (zh ? "请按住蓝色手柄慢慢拖动，再松开。" : "Hold the blue handle, drag a little more slowly, then release.")
-        : (zh ? "还差一点，请继续拖动，让方块与虚线框重合。" : "Almost there. Drag again to line up the square with the outline."));
+        : (zh ? "还差一点，继续拖动拼图对准缺口。" : "Almost there. Move the piece into the gap."));
       // Keep the user's position so small corrections do not mean starting over.
       gesture.current = emptyGesture(current.position);
       setPhase("ready");
@@ -214,7 +219,7 @@ export function PuzzleCaptcha({ locale, onChange }: {
     ? (zh ? "验证完成，可以继续。" : "Verified. You’re ready to continue.")
     : checking ? (zh ? "正在确认，请稍候…" : "Confirming your move…")
       : error || (loading ? (zh ? "正在准备验证图片…" : "Preparing the verification image…")
-        : (zh ? "向右拖动滑块，让“中”字方块与虚线框重合后松开。" : "Slide the blue tile into the outline and release."));
+        : (zh ? "拖动滑块，将拼图移入缺口后松开。" : "Drag the slider to fit the piece into the gap."));
 
   return (
     <section data-phase={phase} ref={panel} className={styles.panel} aria-labelledby={id + "-title"} aria-busy={loading || checking}>
@@ -226,8 +231,8 @@ export function PuzzleCaptcha({ locale, onChange }: {
         </button>
       </div>
       <div className={styles.scene} aria-hidden="true">
-        {challenge && <Image key={challenge.token} src={challenge.image} alt="" width={600} height={240}
-          sizes="(max-width: 639px) calc(100vw - 88px), 470px" className={styles.image} loading="eager"
+        {challenge && <Image key={challenge.token} src={challenge.image} alt="" width={800} height={320}
+          unoptimized className={styles.image} loading="eager" fetchPriority="high" draggable={false}
           onLoad={() => {
             if (activeToken.current !== challenge.token) return;
             setImageReady(true);
@@ -241,17 +246,19 @@ export function PuzzleCaptcha({ locale, onChange }: {
             setError(zh ? "图片未能加载，请点击右上角换一张。" : "The image could not load. Refresh to try another image.");
           }} />}
         {!imageReady && <span className={styles.scenePlaceholder}><ShieldCheck size={28} /></span>}
-        {challenge && imageReady && <>
+        {challenge && imageReady && !verified && <>
           <span className={styles.targetRail}><span className={styles.target} style={{ left: `${challenge.target}%` }} /></span>
-          <span className={styles.piece + (verified ? " " + styles.completePiece : "")}>
-            {verified ? <Check size={20} /> : <span>中</span>}
-          </span>
+          {/* Match the source pixels at the gap, even after a resize. Only the transform moves. */}
+          <span className={styles.piece} style={{
+            backgroundImage: `url("${challenge.image}")`,
+            backgroundPositionX: `calc((var(--thumb) - 100cqw) * ${challenge.target / 100} - var(--inset))`,
+          }} />
         </>}
       </div>
       <div ref={track} className={styles.track + (verified ? " " + styles.complete : "")} data-dragging={phase === "dragging" || undefined}>
         <span className={styles.fill} aria-hidden="true" />
         <span className={styles.trackLabel} aria-hidden="true">{ready && position === 0
-          ? (zh ? "按住手柄，向右拖动" : "Hold and slide right") : ""}</span>
+          ? (zh ? "向右滑动" : "Slide right") : ""}</span>
         <button ref={handle} className={styles.slider} type="button" role="slider" disabled={!ready}
           aria-invalid={Boolean(error)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(position)} aria-orientation="horizontal"
           aria-label={zh ? "拖动安全验证滑块" : "Drag the verification slider"}

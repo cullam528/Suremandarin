@@ -78,6 +78,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .brand-gradient { background: linear-gradient(110deg, #124fce, #1463de); }
 .soft-gradient { background: radial-gradient(ellipse at 92% 15%, #d9f4f6, transparent 55%), linear-gradient(125deg, #f8fbff, #eaf2ff); }
 .footer-gradient { background: linear-gradient(110deg, #123a88, #076882); }
+.sm-site-footer .sm-language-switch { color: #cbd5e1; }
+.sm-site-footer .sm-language-switch [aria-current] { color: #80dcff; }
+.sm-language-switch [aria-current] { text-decoration: underline; text-underline-offset: 4px; }
 .section-kicker { color: var(--brand-blue); font-size: .75rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
 .section-title { color: var(--brand-navy); font-size: clamp(2rem, 4vw, 3rem); font-weight: 800; letter-spacing: -.04em; line-height: 1.12; }
 .course-hero { background: radial-gradient(circle at 78% 12%, rgba(0,182,240,.15), transparent 24%), linear-gradient(135deg,#fbfdff,#eff8ff 55%,#e8f9f7); }
@@ -221,7 +224,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .sm-home-course-card > div:last-child { min-height: 10.5rem; height: 10.5rem; order: 2; }
   .sm-home-course-card h3 { margin-top: .6rem; font-size: 1.05rem; }
   .sm-home-course-card p { margin-top: .4rem; font-size: .8125rem; line-height: 1.55; }
-  .sm-home-course-card a { margin-top: .75rem; }
   .sm-home-knowledge-card { border-radius: 1rem; }
   .sm-home-knowledge-card > div:first-child { height: 9.5rem; }
   .sm-home-knowledge-card > div:last-child { padding: 1.1rem; }
@@ -276,10 +278,10 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .sm-course-hero-grid { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding-block: 2.5rem 3rem; }
   .sm-course-hero h1 { font-size: 2.35rem; line-height: 1.08; }
   .sm-course-hero h1 br { display: none; }
-  .sm-course-hero dl { margin-top: 1.25rem; gap: .25rem; }
-  .sm-course-hero dl > div { padding: .65rem .25rem; }
-  .sm-course-hero dl svg { width: 1.25rem; height: 1.25rem; }
-  .sm-course-hero dl dd { font-size: .6875rem; line-height: 1.35; }
+  .sm-course-hero ul { margin-top: 1.25rem; gap: .25rem; }
+  .sm-course-hero ul > li { padding: .65rem .25rem; }
+  .sm-course-hero ul svg { width: 1.25rem; height: 1.25rem; }
+  .sm-course-hero ul li span { font-size: .6875rem; line-height: 1.35; }
   .sm-course-hero .flex.flex-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
   .sm-course-hero .flex.flex-wrap a { width: 100%; text-align: center; }
   .sm-course-hero form { max-width: none; border-radius: 1.1rem; padding: 1rem; }

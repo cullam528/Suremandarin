@@ -46,7 +46,8 @@ export function KnowledgeCenter({
                     src={article.image}
                     alt={article.imageAlt}
                     fill
-                    sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, (min-width: 1352px) 330px, 25vw"
+                    sizes="(max-width: 767px) calc(100vw - 26px), (max-width: 1023px) 50vw, (min-width: 1352px) 330px, 25vw"
+                    quality={65}
                     className="object-cover"
                   />
                 </div>
@@ -65,7 +66,7 @@ export function KnowledgeCenter({
                     {article.excerpt}
                   </p>
                   <Link prefetch={false}
-                    aria-label={article.title}
+                    aria-label={`${locale === "zh" ? "浏览专题" : "Explore topic"}: ${article.title}`}
                     href={`/${locale}/knowledge/${article.slug}`}
                     className="after:absolute after:inset-0 after:z-10 mt-4 inline-flex items-center gap-1 text-sm font-bold text-brand-blue"
                   >

@@ -22,9 +22,11 @@ import {
 } from "lucide-react";
 import type { CourseDetailData } from "@/lib/strapi";
 import { getLocalizedCoursePageContent } from "@/lib/course-content";
+import { getCourseComparisons } from "@/lib/learning-guide";
 import type { Locale } from "@/lib/i18n";
 import { CourseConsultationForm } from "@/components/site/CourseConsultation";
 import { CourseFaq } from "@/components/course-detail/CourseFaq";
+import { ReviewStars } from "@/components/ReviewStars";
 
 const audienceIcons = [Laptop2, GraduationCap, HeartHandshake, Globe2, Sparkles];
 const faqs: Array<[string, string]> = [
@@ -86,14 +88,19 @@ export function CourseDetail({
   locale?: Locale;
 }) {
   const zh = locale === "zh";
-  const page = getLocalizedCoursePageContent(data.course.slug, locale);
+  const template = getLocalizedCoursePageContent(data.course.slug, locale);
+  const comparison = getCourseComparisons(locale).find((item) => item.slug === data.course.slug);
+  const { title, summary, audience, level, deliveryMode, duration } = data.course;
+  const page = template ?? {
+    label: zh ? "中文课程" : "Mandarin course", title, accent: "", description: summary,
+    facts: [audience, level, deliveryMode, duration],
+  };
   const pageFaqs: Array<[string, string]> = [
-    [zh ? "这门课适合谁，在哪里上课？" : "Who is this course for and where does it take place?",
-      [page.label, ...page.facts].join(" · ")],
+    [zh ? `${title}适合谁？主要学什么？` : `Who is the ${title} for, and what will I learn?`,
+      comparison ? `${comparison.audience} ${comparison.focus}` : [audience, summary].join(" ")],
     ...(zh ? zhFaqs : faqs),
   ];
-  const pageBenefits = page.benefits;
-  const pageAudiences = page.audiences.map(
+  const pageAudiences = template?.audiences.map(
     (item, index) =>
       [item[0], item[1], audienceIcons[index] ?? Sparkles] as const,
   );
@@ -107,30 +114,29 @@ export function CourseDetail({
             </p>
             <h1 className="mt-4 max-w-2xl text-4xl font-extrabold leading-[1.08] tracking-[-.045em] text-brand-navy sm:text-5xl lg:text-[3.5rem]">
               {page.title}
-              <br />
-              <span className="text-brand-green">{page.accent}</span>
+              {page.accent && <><br /><span className="text-teal-700">{page.accent}</span></>}
             </h1>
             <p className="mt-6 max-w-xl text-base leading-8 text-slate-600">
               {page.description}
             </p>
-            <dl className="mt-7 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+            <ul className="mt-7 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
               {[
                 [Users2, page.facts[0]],
                 [GraduationCap, page.facts[1]],
                 [Laptop2, page.facts[2]],
                 [Clock3, page.facts[3]],
               ].map(([Icon, label], i) => (
-                <div
+                <li
                   key={i}
                   className="border-r border-brand-line p-3 text-center last:border-0"
                 >
                   <Icon className="mx-auto mb-2 text-brand-green" size={24} />
-                  <dd className="text-xs font-bold text-brand-navy">
+                  <span className="text-xs font-bold text-brand-navy">
                     {String(label)}
-                  </dd>
-                </div>
+                  </span>
+                </li>
               ))}
-            </dl>
+            </ul>
             <Link href={`/${locale}/theysay`} className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-brand-blue hover:underline">
               {zh ? "阅读学员学习体验" : "Read our students’ learning experiences"}
               <ArrowRight size={16} aria-hidden="true" />
@@ -153,12 +159,13 @@ export function CourseDetail({
         </div>
       </section>
 
+      {template && <>
       <section className="page-shell py-20 text-center">
         <h2 className="text-3xl font-extrabold text-brand-navy">
           {zh ? "为什么选择 SureMandarin" : "Why learn with SureMandarin"}
         </h2>
         <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {pageBenefits.map(([title, copy], i) => {
+            {template.benefits.map(([title, copy], i) => {
               const BenefitIcon = benefitIconFor(title, i);
               return (
               <article
@@ -182,10 +189,10 @@ export function CourseDetail({
             {zh ? "这门课程适合你吗？" : "Is this course right for you?"}
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-500">
-            {page.audienceIntro}
+            {template.audienceIntro}
           </p>
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            {pageAudiences.map(([title, copy, Icon]) => (
+            {pageAudiences?.map(([title, copy, Icon]) => (
               <article
                 key={String(title)}
                 className="rounded-2xl bg-white p-6 text-left shadow-sm"
@@ -209,7 +216,7 @@ export function CourseDetail({
             {zh ? "你将获得什么" : "What you will achieve"}
           </h2>
           <ul className="mt-7 grid gap-4">
-            {page.achievements.map((item) => (
+            {template.achievements.map((item) => (
               <li
                 key={item}
                 className="flex gap-3 font-semibold text-brand-navy"
@@ -256,7 +263,7 @@ export function CourseDetail({
             {zh ? "你的个性化学习路径" : "Your personalized learning roadmap"}
           </h2>
           <div className="mt-12 grid gap-4 md:grid-cols-5">
-            {page.roadmap.map((item, i) => (
+            {template.roadmap.map((item, i) => (
               <article
               key={item}
               className="relative rounded-2xl bg-white p-6 shadow-sm"
@@ -285,7 +292,7 @@ export function CourseDetail({
           {zh ? "每节课如何进行" : "How each lesson works"}
         </h2>
         <div className="mt-12 grid gap-3 md:grid-cols-5">
-          {page.lessonFlow.map((item, i) => (
+          {template.lessonFlow.map((item, i) => (
             <article
               key={item}
               className="rounded-2xl border border-brand-line p-5"
@@ -343,6 +350,7 @@ export function CourseDetail({
         </div>
       </section>
 
+      </>}
       {data.testimonials.length > 0 && (
       <section className="page-shell py-20 text-center">
         <h2 className="section-title mt-3">
@@ -354,11 +362,7 @@ export function CourseDetail({
               key={item.id}
               className="rounded-2xl border border-brand-line p-7 text-left shadow-sm"
             >
-              <div className="flex gap-1 text-brand-orange">
-                {Array.from({ length: item.rating }).map((_, i) => (
-                  <Star key={i} size={16} fill="currentColor" />
-                ))}
-              </div>
+              <ReviewStars rating={item.rating} locale={locale} />
               <blockquote className="mt-5 leading-7 text-slate-600">
                 “{item.quote}”
               </blockquote>

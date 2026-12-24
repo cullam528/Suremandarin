@@ -35,9 +35,10 @@ async function directory(locale: Locale) {
     getLearningFaqs(locale).map(({ id, question, answer }) => entry(`/${locale}/faq#${id}`, question, answer)).join("\n"),
     ...categories.flatMap((category, index) => {
       const items = articles[index].filter(isIndexableArticle);
-      if (!items.length) return [];
+      const copy = knowledgeCategories[category][locale];
       return [
-        "### " + knowledgeCategories[category][locale].title,
+        "### " + copy.title,
+        entry(`/${locale}/knowledge/${category}`, copy.title, copy.description),
         items.map((article) => entry(`/${locale}/knowledge/${category}/${article.slug}`, article.title, article.excerpt)).join("\n"),
       ];
     }),

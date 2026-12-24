@@ -2,16 +2,14 @@
   --shift: 0px;
   --fill-scale: 0;
   --thumb: 52px;
+  --inset: 5px;
+  --tile: calc(var(--thumb) - 2 * var(--inset));
   --ink: #174fb9;
   --tint: #e8f1ff;
-  padding: 0 12px 9px;
-  border: 1px solid #d8e4f5;
-  border-radius: 20px;
-  background: linear-gradient(150deg, #f8fbff, #f1f6fe);
-  transition: border-color .2s, box-shadow .2s;
+  padding: 0;
+  min-width: 0;
 }
-.panel[data-phase="dragging"], .panel:focus-within { border-color: #81affe; box-shadow: 0 0 0 3px #266cff10; }
-.panel[data-phase="verified"] { --ink: #087451; --tint: #d8f7ec; border-color: #99deca; background: #f3fcf9; }
+.panel[data-phase="verified"] { --ink: #087451; --tint: #d8f7ec; }
 .heading, .heading p { display: flex; align-items: center; }
 .heading { justify-content: space-between; min-height: 44px; gap: 12px; }
 .heading p { gap: 8px; margin: 0; font-size: 13px; font-weight: 750; color: #132d50; }
@@ -20,16 +18,18 @@
 .refresh:hover:not(:disabled) { color: var(--ink); background: var(--tint); }
 .refresh:focus-visible, .slider:focus-visible { outline: 3px solid #1565ff; outline-offset: 3px; }
 .refresh:disabled { cursor: wait; }
-.scene { position: relative; width: 100%; aspect-ratio: 600 / 240; overflow: hidden; border-radius: 12px; background: #dbe8fa; isolation: isolate; }
+.scene { position: relative; container-type: inline-size; width: 100%; aspect-ratio: 5 / 2; overflow: hidden; border-radius: 14px; background: #dbe8fa; isolation: isolate; }
 .image { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; pointer-events: none; }
 .scenePlaceholder { position: absolute; inset: 0; display: grid; place-items: center; background: linear-gradient(120deg,#dfebfa,#f5faff,#dfebfa); color: #5778aa; }
 .targetRail { position: absolute; inset: 0 calc(var(--thumb) / 2); pointer-events: none; }
-.piece, .target { position: absolute; top: 50%; width: 38px; height: 38px; border-radius: 11px; }
-.target { transform: translate(-50%, -50%); border: 2px dashed white; background: #081c40a6; box-shadow: 0 0 0 4px #13284633, inset 0 3px 9px #081e43a6; }
-.piece { left: calc(var(--thumb) / 2); transform: translate3d(calc(var(--shift) - 50%), -50%, 0); display: grid; place-items: center; border: 2px solid white; background: #155de0; color: white; box-shadow: 0 3px 10px #091b4280; pointer-events: none; }
-.piece > span { font-size: 20px; font-weight: 700; line-height: 1; }
-.completePiece { background: var(--ink); }
-.track { position: relative; height: var(--thumb); margin-top: 10px; border-radius: 99px; background: white; box-shadow: inset 0 0 0 1px #d5e1f1; }
+.piece, .target { position: absolute; top: 50%; width: var(--tile); height: var(--tile); border-radius: 9px; }
+.target { transform: translate(-50%, -50%); background: #092038bf; box-shadow: 0 0 0 1.5px #ffffffdf, inset 0 3px 9px #081e43a6; }
+.piece {
+  left: var(--inset); transform: translate3d(var(--shift), -50%, 0);
+  background-size: 100cqw auto; background-position-y: center; background-repeat: no-repeat;
+  box-shadow: 0 0 0 2px white, 0 4px 10px #08213f80; pointer-events: none;
+}
+.track { position: relative; height: var(--thumb); margin-top: 10px; border-radius: 99px; background: #f1f6fc; box-shadow: inset 0 0 0 1px #d5e1f1; }
 .fill { position: absolute; inset: 0; border-radius: inherit; background: #cfe2ff; transform: scaleX(var(--fill-scale)); transform-origin: left; pointer-events: none; }
 .trackLabel { position: absolute; inset: 0 12px 0 52px; display: grid; place-items: center; font-size: 13px; font-weight: 650; color: #415978; pointer-events: none; }
 .track[data-dragging] .trackLabel { opacity: 0; }
@@ -41,13 +41,15 @@
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .track .slider:enabled { cursor: grab; }
+.track .slider:enabled:hover { background: #114fc6; }
+.track:not(.complete) .slider:disabled { background: #67809d; }
 .track .slider:active { cursor: grabbing; box-shadow: 0 0 0 4px #266cff22; }
 .slider:disabled { cursor: default; opacity: 1; }
 .slider svg { pointer-events: none; }
 .complete .fill { background: var(--tint); transform: scaleX(1); }
 .complete .slider { background: var(--ink); }
 .status, .keyboardHint { font-size: 12px; line-height: 18px; color: #425978; }
-.status { margin: 9px 3px 0; min-height: 18px; }
+.status { margin: 8px 0 0; min-height: 18px; text-align: center; }
 .error { color: #ac271a; }
 .success { color: var(--ink); font-weight: 700; }
 .keyboardHint { margin: 4px 3px 0; }

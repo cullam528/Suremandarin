@@ -1,5 +1,6 @@
 import Image from "next/image";
-import { Quote, Star } from "lucide-react";
+import { Quote } from "lucide-react";
+import { ReviewStars as Stars } from "./ReviewStars";
 import { TestimonialSubmission } from "@/components/TestimonialSubmission";
 import type { Locale } from "@/lib/i18n";
 import type { TestimonialData } from "@/lib/strapi";
@@ -31,18 +32,6 @@ const featuredTestimonials: TestimonialData[] = [
     verified: false,
   },
 ];
-
-function Stars({ rating, locale }: { rating: number; locale: Locale }) {
-  const value = Number.isFinite(rating) ? Math.min(5, Math.max(0, Math.round(rating))) : 0;
-  if (!value) return null;
-  return (
-    <div className="flex gap-1 text-brand-orange" aria-label={locale === "zh" ? `${value} 星（满分 5 星）` : `${value} out of 5 stars`}>
-      {Array.from({ length: value }).map((_, index) => (
-        <Star key={index} size={16} fill="currentColor" />
-      ))}
-    </div>
-  );
-}
 
 function Person({ testimonial, large = false }: { testimonial: TestimonialData; large?: boolean }) {
   return (

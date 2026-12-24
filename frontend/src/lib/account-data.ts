@@ -86,6 +86,7 @@ export async function getAccountOverview(): Promise<AccountOverview | null> {
   const response = await fetch(`${STRAPI_URL}/api/v1/account/overview`, {
     headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
     cache: "no-store",
+    signal: AbortSignal.timeout(8000),
   });
   if (!response.ok) return null;
   return response.json() as Promise<AccountOverview>;

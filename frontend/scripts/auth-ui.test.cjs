@@ -147,7 +147,7 @@ async function correctDrag(ui) {
 test('image success, not JSON success, unlocks the slider with correct source dimensions', async () => {
   const ui = mountCaptcha(); assert.equal(ui.slider.disabled, true); await ui.resolve(0);
   assert.equal(ui.slider.disabled, true); assert.equal(ui.refreshButton.disabled, true);
-  assert.equal(ui.image.width, 600); assert.equal(ui.image.height, 240); assert.match(ui.status, /Preparing/);
+  assert.equal(ui.image.width, 800); assert.equal(ui.image.height, 320); assert.match(ui.status, /Preparing/);
   await ui.load(); assert.equal(ui.slider.disabled, false); assert.equal(ui.refreshButton.disabled, false);
   assert.equal(ui.timers.size, 1, 'Only challenge-expiry timer remains'); ui.unmount();
 });

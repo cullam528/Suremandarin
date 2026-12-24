@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 export default async function DailyPage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
-  const [global, user, days] = await Promise.all([getGlobalData(lang), getCurrentUser(), getPublishedDailyChallengeDays(lang)]);
+  const [global, user, days] = await Promise.all([getGlobalData(lang), getCurrentUser().catch(() => null), getPublishedDailyChallengeDays(lang)]);
   return (
     <>
       <SiteStructuredData locale={lang} global={global} />

@@ -16,10 +16,10 @@ import type { Locale } from "@/lib/i18n";
 const categoryPresentation = {
   private: { icon: UserRound, color: "text-brand-blue" },
   group: { icon: UsersRound, color: "text-brand-blue" },
-  "learn-travel": { icon: Plane, color: "text-brand-green" },
-  "ib-tutorial": { icon: GraduationCap, color: "text-brand-green" },
-  online: { icon: Laptop, color: "text-brand-orange" },
-  exclusive: { icon: BriefcaseBusiness, color: "text-brand-orange" },
+  "learn-travel": { icon: Plane, color: "text-teal-700" },
+  "ib-tutorial": { icon: GraduationCap, color: "text-teal-700" },
+  online: { icon: Laptop, color: "text-amber-700" },
+  exclusive: { icon: BriefcaseBusiness, color: "text-amber-700" },
 };
 
 export function CourseList({
@@ -62,26 +62,28 @@ export function CourseList({
                     <Icon size={25} /> {String(index + 1).padStart(2, "0")}
                   </div>
                   <h3 className="mt-4 text-xl font-bold text-brand-navy">
-                    {course.title}
+                    <Link prefetch={false} href={`/${locale}/courses/${course.slug}`}
+                      className="after:absolute after:inset-0 after:z-10 hover:text-brand-blue">
+                      {course.title}
+                    </Link>
                   </h3>
                   <p className="mt-2 text-sm leading-6 text-slate-500">
                     {course.summary}
                   </p>
-                  <Link prefetch={false}
-                    aria-label={course.title}
-                    href={`/${locale}/courses/${course.slug}`}
-                    className="after:absolute after:inset-0 after:z-10 mt-4 inline-flex items-center gap-1 text-sm font-bold text-brand-blue"
+                  <span aria-hidden="true"
+                    className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-brand-blue"
                   >
                     {locale === "zh" ? "了解详情" : "Learn more"}{" "}
                     <ArrowRight size={15} />
-                  </Link>
+                  </span>
                 </div>
                 <div className="relative min-h-52">
                   <Image
                     src={course.image}
                     alt={course.imageAlt}
                     fill
-                    sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, (min-width: 1352px) 330px, 25vw"
+                    sizes="(max-width: 767px) calc(100vw - 26px), (max-width: 1023px) 50vw, (min-width: 1352px) 330px, 25vw"
+                    quality={65}
                     className="object-cover"
                   />
                 </div>
