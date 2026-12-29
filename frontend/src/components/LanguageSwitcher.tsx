@@ -16,12 +16,14 @@ export function LanguageSwitcher({ locale, languageUrls }: { locale: Locale; lan
     document.cookie = `suremandarin_locale=${next};path=/;max-age=31536000;samesite=lax`;
   }
   return (
-    <div className="flex items-center gap-1.5 text-xs font-semibold text-brand-navy">
+    <div className="sm-language-switch flex items-center gap-1.5 text-xs font-semibold text-brand-navy">
       <Globe2 size={15} />
       <Link
+        prefetch={false}
         href={target("en")}
         hrefLang="en"
         lang="en"
+        aria-current={locale === "en" ? "page" : undefined}
         onClick={() => remember("en")}
         className={locale === "en" ? "text-brand-blue" : ""}
       >
@@ -29,9 +31,11 @@ export function LanguageSwitcher({ locale, languageUrls }: { locale: Locale; lan
       </Link>
       <span>/</span>
       <Link
+        prefetch={false}
         href={target("zh")}
         hrefLang="zh-Hans"
         lang="zh-CN"
+        aria-current={locale === "zh" ? "page" : undefined}
         onClick={() => remember("zh")}
         className={locale === "zh" ? "text-brand-blue" : ""}
       >

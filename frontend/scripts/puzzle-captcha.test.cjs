@@ -62,22 +62,23 @@ function proof(token, overrides = {}) {
   return { token, position: 50, elapsedMs: 650, moves: 3, ...overrides };
 }
 
-test('challenge images are distinct, complete 600×240 assets matching the responsive frame', () => {
+test('challenge images are distinct, compact 800×320 WebP assets matching the responsive frame', () => {
   const source = fs.readFileSync(modulePath, 'utf8');
-  const paths = [...source.matchAll(/"(\/images\/captcha\/[^"?]+\.png)"/g)].map((match) => match[1]);
+  const paths = [...source.matchAll(/"(\/images\/captcha\/[^"?]+\.webp)"/g)].map((match) => match[1]);
   assert.equal(paths.length, 2);
   const hashes = new Set();
   for (const image of paths) {
-    assert.match(image, /-v2\.png$/, 'New filenames must avoid the old cropped-image cache');
+    assert.match(image, /-v3\.webp$/, 'New filenames must avoid the old cropped-image cache');
     const bytes = fs.readFileSync(path.join(__dirname, '../public', image));
-    assert.equal(bytes.subarray(1, 4).toString(), 'PNG');
-    assert.equal(bytes.readUInt32BE(16), 600);
-    assert.equal(bytes.readUInt32BE(20), 240);
+    assert.equal(bytes.subarray(8, 16).toString(), 'WEBPVP8 ');
+    assert.equal(bytes.readUInt16LE(26), 800);
+    assert.equal(bytes.readUInt16LE(28), 320);
+    assert.ok(bytes.length < 100 * 1024);
     hashes.add(crypto.createHash('sha256').update(bytes).digest('hex'));
   }
   assert.equal(hashes.size, paths.length, 'Do not offer duplicate images under different names');
   const css = fs.readFileSync(path.join(__dirname, '../src/components/auth/PuzzleCaptcha.module.css'), 'utf8');
-  assert.match(css, /aspect-ratio:\s*600\s*\/\s*240/);
+  assert.match(css, /aspect-ratio:\s*5\s*\/\s*2/);
   assert.match(css, /object-fit:\s*contain/);
 });
 
@@ -89,6 +90,7 @@ test('generated challenges retain the public contract and valid proofs are singl
   assert(Number.isInteger(challenge.target));
   assert(challenge.target >= 24 && challenge.target <= 86);
   assert.match(challenge.image, /^\/images\/captcha\//);
+  assert.notEqual(api.createPuzzleChallenge(challenge.image).image, challenge.image);
   assert.equal(challenge.expiresIn, 300);
   api.advance(650);
   const valid = proof(challenge.token, { position: challenge.target });

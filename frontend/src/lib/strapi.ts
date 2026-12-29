@@ -25,7 +25,22 @@ function publicSnapshot<Args extends unknown[], Result>(
   name: string,
   read: (...args: Args) => Promise<Result>,
 ) {
-  return cache(unstable_cache(read, ["suremandarin-public-v1", STRAPI_URL, name], {
+  // Different page renders can revalidate the same public snapshot at once.
+  // Share only the active read; Next still owns freshness and failure recovery.
+  const pending = new Map<string, Promise<Result>>();
+  async function refresh(...args: Args) {
+    const key = JSON.stringify(args);
+    const current = pending.get(key);
+    if (current) return current;
+    const reading = read(...args);
+    pending.set(key, reading);
+    try {
+      return await reading;
+    } finally {
+      pending.delete(key);
+    }
+  }
+  return cache(unstable_cache(refresh, ["suremandarin-public-v1", STRAPI_URL, name, read.toString()], {
     revalidate: 60,
     tags: ["strapi-homepage", `strapi-${name}`],
   }));
@@ -216,7 +231,7 @@ export const knowledgeCategories = {
     en: {
       title: "Chinese Culture",
       description:
-        "Explore traditions, festivals, art, food, and the stories behind them.",
+        "Learn how Chinese names work and how to choose a greeting for a family visit or a Spring Festival celebration.",
     },
     zh: {
       title: "中国文化",
@@ -324,17 +339,16 @@ function fallbackKnowledgeBody(category: KnowledgeCategorySlug, locale: Locale, 
   return `## ${title}\n\n${topic.en.excerpt}\n\n### A practical way to begin\n1. Read this piece in three minutes and circle one expression you want to keep.\n2. Use it once in a note, conversation, or voice practice today.\n3. Review it after 24 hours and write down the moment that still feels difficult.\n\n### A SureMandarin learning note\n${categoryTip[category]}\n\n> Practice ${index + 1}: do not aim to finish everything at once. Help one useful phrase enter your real life.`;
 }
 
-function getFallbackKnowledgeArticles(category: KnowledgeCategorySlug, locale: Locale): ArticleDetailData[] {
-  return fallbackKnowledgeTopics[category].map((topic, index) => {
-    const guide = editorialGuides[topic.slug]?.[locale];
-    const body = guide?.body ?? fallbackKnowledgeBody(category, locale, topic, index);
-    return {
+function fallbackArticle(category: KnowledgeCategorySlug, locale: Locale, topic: KnowledgeTopic, index: number): ArticleDetailData {
+  const guide = editorialGuides[topic.slug]?.[locale];
+  const body = guide?.body ?? fallbackKnowledgeBody(category, locale, topic, index);
+  return {
     id: `fallback-${category}-${index + 1}`,
     title: topic[locale].title,
     slug: topic.slug,
     excerpt: guide?.excerpt ?? topic[locale].excerpt,
     image: topic.image,
-    imageAlt: `${topic[locale].title} — SureMandarin Knowledge Center`,
+    imageAlt: topic[locale].title,
     body,
     authorName: "SureMandarin Editorial Team",
     publishDate: "",
@@ -343,7 +357,21 @@ function getFallbackKnowledgeArticles(category: KnowledgeCategorySlug, locale: L
     categorySlug: category,
     isSample: !guide,
     seo: { noIndex: !guide },
-  }; });
+  };
+}
+
+// Only immutable editorial material is shared across requests. CMS ownership
+// and withdrawals are evaluated against the current snapshot on every read.
+const curatedArticles = new Map<string, ArticleDetailData[]>();
+function getFallbackKnowledgeArticles(category: KnowledgeCategorySlug, locale: Locale) {
+  const key = locale + ":" + category;
+  let items = curatedArticles.get(key);
+  if (!items) {
+    items = fallbackKnowledgeTopics[category].flatMap((topic, index) =>
+      Object.hasOwn(editorialGuides, topic.slug) ? [fallbackArticle(category, locale, topic, index)] : []);
+    curatedArticles.set(key, items);
+  }
+  return items;
 }
 
 function mediaUrl(media: StrapiMedia, fallback?: string) {
@@ -407,14 +435,28 @@ const request = cache(async function request<T>(path: string, timeoutMs = STRAPI
   return readCms<T>(path, undefined, timeoutMs);
 });
 
-const getCourseRecords = cache(async (locale: Locale) => {
-  const response = await request<{ data: Array<Record<string, unknown>> }>(localizedPath(
-    "/api/courses?populate[cover]=true&populate[seo][populate]=shareImage&sort=sortOrder:asc&status=published&pagination[pageSize]=100",
-    locale,
-  ));
-  if (!Array.isArray(response.data)) throw new Error("Invalid course catalog response");
-  return response.data;
-});
+// Read all pages in a deterministic order before publishing a snapshot.
+async function publishedRecords(locale: Locale, query: string) {
+  const records: Array<Record<string, unknown>> = [];
+  let pageCount = 1;
+  for (let page = 1; page <= pageCount; page++) {
+    const response = await request<{
+      data: Array<Record<string, unknown>>;
+      meta?: { pagination?: { pageCount?: number } };
+    }>(localizedPath(
+      `${query}&status=published&pagination[pageSize]=100&pagination[page]=${page}`,
+      locale,
+    ));
+    if (!Array.isArray(response.data)) throw new Error("Invalid published catalog response");
+    records.push(...response.data);
+    pageCount = response.meta?.pagination?.pageCount ?? 1;
+  }
+  return records;
+}
+
+const getCourseRecords = cache((locale: Locale) => publishedRecords(locale,
+  "/api/courses?populate[cover]=true&populate[seo][populate]=shareImage&sort=sortOrder:asc,id:asc",
+));
 
 const getEffectiveCourseRecords = publicSnapshot("courses", async (locale: Locale): Promise<Array<Record<string, unknown>>> => {
   const [records, englishRecords] = await Promise.all([
@@ -528,7 +570,7 @@ const fallback: HomepageData = {
     [
       "Chinese Culture",
       "chinese-culture",
-      "Explore traditions, festivals, art, food, and the stories behind them.",
+      "Learn how Chinese names work and how to choose a greeting for a family visit or a Spring Festival celebration.",
     ],
     [
       "Study Tips",
@@ -726,54 +768,27 @@ export const getCourseDetailData = cache(async function getCourseDetailData(
   slug: string,
   locale: Locale = "en",
 ): Promise<CourseDetailData | null> {
-  const [records, catalog] = await Promise.all([
+  const [records, catalog, global, testimonials] = await Promise.all([
     getEffectiveCourseRecords(locale),
     getCourseCatalogData(locale),
-  ]);
-  const raw = records.find((item) => item.slug === slug);
-  if (!raw) return null;
-  const [global, testimonials] = await Promise.all([
     getGlobalData(locale),
     optionalDecoration("testimonials", () => getTestimonialsData(locale), []),
   ]);
-  const fallbackCourse = catalog.find((item) => item.slug === slug);
-  try {
-    const base = fallbackCourse ?? {
-      id: String(raw.documentId ?? raw.id),
-      title: String(raw.title ?? ""),
-      slug: String(raw.slug ?? slug),
-      category: String(raw.category ?? ""),
-      summary: String(raw.summary ?? ""),
-      image: fallbackCourseImages[String(raw.category)] ?? "/images/course-private.webp",
-      imageAlt: String(raw.title ?? "Chinese course"),
-    };
-    return {
-      course: {
-        ...base,
-        id: String(raw?.documentId ?? raw?.id ?? base.id),
-        title: String(raw?.title ?? base.title),
-        slug: String(raw?.slug ?? base.slug),
-        category: String(raw?.category ?? base.category),
-        summary: courseSummary(raw?.summary, raw?.title ?? base.title, base.summary),
-        seo: parseSeo(raw?.seo) ?? base.seo,
-        updatedAt: String(raw?.updatedAt ?? base.updatedAt ?? ""),
-        image: mediaUrl(raw?.cover as StrapiMedia, base.image)!,
-        imageAlt: String(
-          raw?.imageAlt ??
-            (raw?.cover as StrapiMedia)?.alternativeText ??
-            base.imageAlt,
-        ),
-        audience: String(raw?.audience ?? "Adults and young learners"),
-        level: String(raw?.level ?? "All levels"),
-        deliveryMode: String(raw?.deliveryMode ?? "Online or in person"),
-        duration: String(raw?.duration ?? "Flexible schedule"),
-      },
-      global,
-      testimonials,
-    };
-  } catch (error) {
-    throw error;
-  }
+  const raw = records.find((item) => item.slug === slug);
+  if (!raw) return null;
+  const base = catalog.find((item) => item.slug === slug);
+  if (!base) return null;
+  return {
+    course: {
+      ...base,
+      audience: String(raw.audience || (locale === "zh" ? "咨询适合人群" : "Ask about suitability")),
+      level: String(raw.level || (locale === "zh" ? "咨询所需水平" : "Check entry level")),
+      deliveryMode: String(raw.deliveryMode || (locale === "zh" ? "咨询授课方式" : "Ask about format")),
+      duration: String(raw.duration || (locale === "zh" ? "咨询课程安排" : "Ask about timing")),
+    },
+    global,
+    testimonials,
+  };
 });
 
 export function parseArticle(
@@ -825,25 +840,9 @@ export function parseArticle(
 
 // One paginated, published catalog is shared by category pages, metadata and sitemap.
 // Do not cap results at 12: that silently orphaned older CMS articles.
-const getPublishedArticleRecords = cache(async (locale: Locale) => {
-  const records: Array<Record<string, unknown>> = [];
-  let page = 1;
-  let pageCount = 1;
-  do {
-    const response = await request<{
-      data: Array<Record<string, unknown>>;
-      meta?: { pagination?: { pageCount?: number } };
-    }>(localizedPath(
-      `/api/articles?populate[cover]=true&populate[category]=true&populate[seo][populate]=shareImage&sort=publishDate:desc,id:desc&status=published&pagination[pageSize]=100&pagination[page]=${page}`,
-      locale,
-    ));
-    if (!Array.isArray(response.data)) throw new Error("Invalid article catalog response");
-    records.push(...response.data);
-    pageCount = response.meta?.pagination?.pageCount ?? 1;
-    page += 1;
-  } while (page <= pageCount);
-  return records;
-});
+const getPublishedArticleRecords = cache((locale: Locale) => publishedRecords(locale,
+  "/api/articles?populate[cover]=true&populate[category]=true&populate[seo][populate]=shareImage&sort=publishDate:desc,id:desc",
+));
 
 const getBuiltinArticleOverrideSlugs = cache(async (locale: Locale) => {
   // This is an ownership manifest, not optional decoration. Even 404 must
@@ -873,22 +872,18 @@ export const getKnowledgeArticles = cache(async function getKnowledgeArticles(
   category: KnowledgeCategorySlug,
   locale: Locale = "en",
 ) {
-  try {
-    const { records, ownedSlugs } = await getKnowledgeSnapshot(locale);
-    const belongsToCategory = (article: Record<string, unknown>) => {
-      const relation = article.category as Record<string, unknown> | null | undefined;
-      return relation?.slug ? String(relation.slug) === category : String(article.slug ?? "") === category;
-    };
-    const matchingArticles = records.filter((article) => article.enabled !== false && (article.accessLevel == null || article.accessLevel === "public") && belongsToCategory(article));
-    const remoteArticles = matchingArticles.map((article, index) => ({ ...parseArticle(article, index, category), categoryName: knowledgeCategories[category][locale].title }));
-    // CMS ownership persists for the curated URLs even when the public API
-    // hides the record because it is disabled, private or no longer published.
-    const remoteSlugs = new Set(ownedSlugs);
-    const fallbackArticles = getFallbackKnowledgeArticles(category, locale).filter((article) => !remoteSlugs.has(article.slug));
-    return [...remoteArticles, ...fallbackArticles];
-  } catch (error) {
-    throw error;
-  }
+  const { records, ownedSlugs } = await getKnowledgeSnapshot(locale);
+  const belongsToCategory = (article: Record<string, unknown>) => {
+    const relation = article.category as Record<string, unknown> | null | undefined;
+    return relation?.slug ? String(relation.slug) === category : String(article.slug ?? "") === category;
+  };
+  const matchingArticles = records.filter(belongsToCategory);
+  const remoteArticles = matchingArticles.map((article, index) => ({ ...parseArticle(article, index, category), categoryName: knowledgeCategories[category][locale].title }));
+  // CMS ownership persists for the curated URLs even when the public API
+  // hides the record because it is disabled, private or no longer published.
+  const remoteSlugs = new Set(ownedSlugs);
+  const fallbackArticles = getFallbackKnowledgeArticles(category, locale).filter((article) => !remoteSlugs.has(article.slug));
+  return [...remoteArticles, ...fallbackArticles];
 });
 
 export const getKnowledgeArticle = cache(async function getKnowledgeArticle(
@@ -897,7 +892,15 @@ export const getKnowledgeArticle = cache(async function getKnowledgeArticle(
   locale: Locale = "en",
 ) {
   const articles = await getKnowledgeArticles(category, locale);
-  return articles.find((article) => article.slug === slug) ?? null;
+  const published = articles.find((article) => article.slug === slug);
+  if (published) return published;
+  // Keep direct legacy links working without generating forty sample bodies
+  // for each language on every directory, sitemap and article request.
+  if (Object.hasOwn(editorialGuides, slug)) return null;
+  const topics = fallbackKnowledgeTopics[category];
+  const index = topics.findIndex((topic) => topic.slug === slug);
+  if (index < 0 || (await getKnowledgeSnapshot(locale)).ownedSlugs.includes(slug)) return null;
+  return fallbackArticle(category, locale, topics[index], index);
 });
 
 export function isIndexableArticle(article: ArticleDetailData) {

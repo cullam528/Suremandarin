@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Image from "next/image";
 import {
   ArrowRight,
@@ -15,10 +16,10 @@ import type { Locale } from "@/lib/i18n";
 const categoryPresentation = {
   private: { icon: UserRound, color: "text-brand-blue" },
   group: { icon: UsersRound, color: "text-brand-blue" },
-  "learn-travel": { icon: Plane, color: "text-brand-green" },
-  "ib-tutorial": { icon: GraduationCap, color: "text-brand-green" },
-  online: { icon: Laptop, color: "text-brand-orange" },
-  exclusive: { icon: BriefcaseBusiness, color: "text-brand-orange" },
+  "learn-travel": { icon: Plane, color: "text-teal-700" },
+  "ib-tutorial": { icon: GraduationCap, color: "text-teal-700" },
+  online: { icon: Laptop, color: "text-amber-700" },
+  exclusive: { icon: BriefcaseBusiness, color: "text-amber-700" },
 };
 
 export function CourseList({
@@ -38,8 +39,8 @@ export function CourseList({
           title={title}
           text={
             locale === "zh"
-              ? "为不同目标、水平和时间安排提供灵活选择。"
-              : "Flexible options for every goal, level, and schedule."
+              ? "想要针对性反馈，选一对一。想多练对话，选小组课。准备 IB 中文考试，可直接查看 IB 辅导。"
+              : "Choose private lessons for individual feedback, a group for conversation practice or an IB tutorial for schoolwork."
           }
         />
         <div className="sm-home-course-grid grid gap-5 lg:grid-cols-2">
@@ -52,7 +53,7 @@ export function CourseList({
             return (
               <article
                 key={course.id}
-                className="sm-home-course-card grid min-h-64 overflow-hidden rounded-2xl border border-brand-line bg-white sm:grid-cols-[1fr_1.05fr] hover:shadow-xl hover:shadow-blue-950/10"
+                className="sm-home-course-card relative grid min-h-64 overflow-hidden rounded-2xl border border-brand-line bg-white sm:grid-cols-[1fr_1.05fr] hover:shadow-xl hover:shadow-blue-950/10"
               >
                 <div className="p-7">
                   <div
@@ -61,25 +62,28 @@ export function CourseList({
                     <Icon size={25} /> {String(index + 1).padStart(2, "0")}
                   </div>
                   <h3 className="mt-4 text-xl font-bold text-brand-navy">
-                    {course.title}
+                    <Link prefetch={false} href={`/${locale}/courses/${course.slug}`}
+                      className="after:absolute after:inset-0 after:z-10 hover:text-brand-blue">
+                      {course.title}
+                    </Link>
                   </h3>
                   <p className="mt-2 text-sm leading-6 text-slate-500">
                     {course.summary}
                   </p>
-                  <a
-                    href={`/${locale}/courses/${course.slug}`}
+                  <span aria-hidden="true"
                     className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-brand-blue"
                   >
                     {locale === "zh" ? "了解详情" : "Learn more"}{" "}
                     <ArrowRight size={15} />
-                  </a>
+                  </span>
                 </div>
                 <div className="relative min-h-52">
                   <Image
                     src={course.image}
                     alt={course.imageAlt}
                     fill
-                    sizes="(max-width: 640px) 100vw, 25vw"
+                    sizes="(max-width: 767px) calc(100vw - 26px), (max-width: 1023px) 50vw, (min-width: 1352px) 330px, 25vw"
+                    quality={65}
                     className="object-cover"
                   />
                 </div>
@@ -87,12 +91,12 @@ export function CourseList({
             );
           })}
         </div>
-        <a
+        <Link prefetch={false}
           href={`/${locale}/courses`}
           className="mx-auto mt-10 table rounded-lg border border-brand-blue px-6 py-3 text-sm font-bold text-brand-blue hover:bg-brand-blue hover:text-white"
         >
           {locale === "zh" ? "查看全部课程" : "View All Courses"}
-        </a>
+        </Link>
       </div>
     </section>
   );

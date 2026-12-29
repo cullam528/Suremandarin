@@ -1,47 +1,42 @@
 "use client";
 import Image from "next/image";
 import { useState } from "react";
-import { X } from "lucide-react";
-import type { GlobalData } from "@/lib/strapi";
+import { MessageCircle, X } from "lucide-react";
+import type { Locale } from "@/lib/i18n";
 
 const contactAssetVersion = "20260811";
 
-export function ContactWidget({ settings }: { settings: GlobalData }) {
+export function ContactWidget({ locale }: { locale: Locale }) {
   const [open, setOpen] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const imageSizing =
-    "h-[min(72vh,560px)] w-auto max-w-[calc(100vw-1rem)] object-contain object-right";
-  const collapsedImageSizing =
-    "h-[calc(min(72vh,560px)*.8)] w-auto max-w-[calc(100vw-1rem)] object-contain object-right";
+    "h-[min(72vh,560px)] w-auto max-w-[calc(100vw-2rem)] object-contain object-right";
+  const title = locale === "zh" ? "联系我们" : "Contact us";
 
   if (dismissed) return null;
 
   return (
     <aside
-      className="sm-contact-widget fixed bottom-4 right-0 z-50 lg:bottom-auto lg:top-1/4"
-      aria-label="Contact SureMandarin"
+      className="sm-contact-widget fixed bottom-6 right-4 z-40"
+      aria-label={title}
+      onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}
     >
       {!open ? (
         <div className="relative">
           <button
             onClick={() => setOpen(true)}
             aria-expanded="false"
-            className="block leading-none transition-transform hover:-translate-x-1 motion-reduce:transform-none motion-reduce:transition-none"
+            aria-label={title}
+            className="brand-gradient grid size-14 place-items-center rounded-full text-white shadow-lg shadow-blue-950/20 transition hover:-translate-y-1"
           >
-            <Image
-              src="/images/cebian1.webp"
-              alt={settings.contactTitle || "Contact us"}
-              width={280}
-              height={745}
-              className={`sm-contact-collapsed ${collapsedImageSizing}`}
-            />
+            <MessageCircle size={25} />
           </button>
           <button
             type="button"
             onClick={() => setDismissed(true)}
             aria-label="隐藏悬浮联系方式 / Hide contact widget"
             title="隐藏悬浮联系方式 / Hide contact widget"
-            className="absolute bottom-1 right-1 grid size-11 place-items-center rounded-full border border-white/60 bg-slate-900/45 text-white opacity-80 shadow-sm backdrop-blur-md transition hover:bg-slate-900/70 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue motion-reduce:transition-none lg:bottom-auto lg:top-1"
+            className="absolute -top-6 -right-2 grid size-7 place-items-center rounded-full border border-brand-line bg-white text-slate-600 hover:text-brand-blue"
           >
             <X aria-hidden="true" size={18} strokeWidth={2.25} />
           </button>
@@ -50,13 +45,13 @@ export function ContactWidget({ settings }: { settings: GlobalData }) {
         <section className="relative leading-none drop-shadow-2xl">
           <button
             onClick={() => setOpen(false)}
-            aria-label="Close contact panel"
+            aria-label={locale === "zh" ? "关闭联系面板" : "Close contact panel"}
             aria-expanded="true"
             className="block cursor-pointer"
           >
             <Image
               src={`/images/cebian2.webp?v=${contactAssetVersion}`}
-              alt={settings.contactTitle || "Contact details"}
+              alt={title}
               width={685}
               height={924}
               className={`sm-contact-expanded ${imageSizing}`}

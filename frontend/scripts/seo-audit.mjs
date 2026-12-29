@@ -223,6 +223,27 @@ async function main() {
   const missing = await request(options.origin, "/en/seo-audit-not-a-page");
   if (missing.response.status !== 404) report("error", "/en/seo-audit-not-a-page", "Expected real HTTP 404, received " + missing.response.status + ".");
   else console.log("PASS real HTTP 404");
+  if (options.limit === Infinity) {
+    const directory = await request(options.origin, "/llms.txt");
+    const listed = new Set([...directory.text.matchAll(/\]\((https:\/\/[^)]+)\)/g)].map((m) => m[1].split("#")[0]));
+    if (directory.response.status !== 200) report("error", "/llms.txt", "Directory unavailable.");
+    for (const { url } of entries) {
+      if (!listed.has(url)) report("warning", "/llms.txt", "Public URL missing: " + url);
+    }
+    for (const locale of ["en", "zh"]) {
+      for (const path of ["login", "register", "forgot-password", "reset-password", "account", "account/profile"]) {
+        const route = "/" + locale + "/" + path;
+        const { response, text } = await request(options.origin, route);
+        const expected = path.startsWith("account") ? 307 : 200;
+        if (response.status !== expected) report("error", route, "Unexpected status: " + response.status);
+        if (!hasNoindex(response.headers.get("x-robots-tag") ?? "")) report("error", route, "Missing noindex header.");
+        if (elements(text, "meta").some((meta) => ["robots", "googlebot"].includes(meta.name) && !hasNoindex(meta.content))) {
+          report("error", route, "Page robots metadata conflicts with noindex.");
+        }
+      }
+    }
+    console.log("Checked bilingual directory coverage and 12 authentication/account routes.");
+  }
   const errors = issues.filter((issue) => issue.level === "error").length;
   const warnings = issues.length - errors;
   console.log("\nResult: " + selected.length + " HTML pages checked; " + errors + " errors, " + warnings + " warnings. Images were inspected in markup, not downloaded; this does not replace visual or performance checks.");

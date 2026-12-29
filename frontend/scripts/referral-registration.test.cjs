@@ -25,7 +25,7 @@ function load(relativePath, imports, globals = {}) {
   }).outputText;
   const exports = {};
   vm.runInNewContext(compiled, {
-    exports, URL, URLSearchParams, Buffer,
+    exports, URL, URLSearchParams, Buffer, AbortSignal,
     process: { env: { NODE_ENV: 'production' } },
     require(name) {
       if (Object.hasOwn(imports, name)) return imports[name];
@@ -187,7 +187,11 @@ for (const [options, status] of [[{ captcha: false }, 400], [{ allowed: false },
 
 test('email-confirmation registration without a JWT never sets an undefined session cookie', async () => {
   const app = registrationHarness({ result: { user: { id: 2, confirmed: false } } });
-  assert.equal((await app.register({ ...registration, referredByCode: 'INVITER123' })).status, 200);
+  const response = await app.register({ ...registration, referredByCode: 'INVITER123', locale: 'zh' });
+  assert.equal(response.status, 202);
+  assert.deepEqual(await response.json(), { confirmationRequired: true });
+  assert.equal(app.requests[0].body.preferredLanguage, 'zh-CN');
+  assert.equal(app.requests[0].body.referredByCode, 'INVITER123');
   assert.deepEqual(app.sessions, []);
 });
 
@@ -223,10 +227,10 @@ test('the rendered invitation form submits referredByCode through the actual Nex
     'react/jsx-runtime': { jsx, jsxs: jsx },
     'next/image': { __esModule: true, default: 'image', getImageProps: (props) => ({ props }) },
     'next/link': { __esModule: true, default: 'a' },
-    'next/navigation': { useRouter: () => ({ push() {}, refresh() {} }) },
+    'next/navigation': { useRouter: () => ({ replace() {}, refresh() {} }) },
     'lucide-react': {},
     '@/lib/auth-request': { sendAuthRequest: async (url, payload) => {
-      assert.equal(url, '/api/auth/register'); payloads.push(payload); await app.register(payload);
+      assert.equal(url, '/api/auth/register'); payloads.push(payload); return (await app.register(payload)).json();
     } },
     './PuzzleCaptcha': { PuzzleCaptcha: 'captcha' },
   }, {

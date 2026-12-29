@@ -55,7 +55,7 @@ const statusCopy = {
 
 export function MyCoursesPanel({ locale, overview, currentUserId }: { locale: Locale; overview: AccountOverview | null; currentUserId: number }) {
   const zh = locale === "zh";
-  const bookings = overview?.lessonBookings ?? [];
+  const bookings = useMemo(() => overview?.lessonBookings ?? [], [overview?.lessonBookings]);
   const credits = overview?.lessonCredits?.credits ?? [];
   const sourceHours = overview?.lessonCredits?.bySource ?? {};
   const [courseSlug, setCourseSlug] = useState(bookings.find((item) => item.course?.slug)?.course?.slug ?? "private-course");

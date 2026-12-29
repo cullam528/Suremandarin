@@ -25,9 +25,13 @@ export function contentText(value: unknown): string {
 
 export function searchDescription(excerpt: string, body?: unknown): string {
   const text = contentText(excerpt);
-  const candidate = text.length >= 65 ? text : [text, contentText(body)].filter(Boolean).join(" ");
+  // Strapi often generates an excerpt from the first 30 characters of the body.
+  const full = text.length >= 65 ? "" : contentText(body);
+  const candidate = full.startsWith(text) ? full : [text, full].filter(Boolean).join(" ");
   if (candidate.length <= 170) return candidate;
-  return `${candidate.slice(0, 167).trimEnd()}…`;
+  const prefix = Array.from(candidate.slice(0, 336)).slice(0, 167).join("");
+  const boundary = prefix.lastIndexOf(" ");
+  return `${(boundary > 135 ? prefix.slice(0, boundary) : prefix).trimEnd()}…`;
 }
 
 /** Invalid CMS dates must not leak into Article markup or sitemap lastmod. */

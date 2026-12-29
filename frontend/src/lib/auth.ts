@@ -9,6 +9,7 @@ export const STRAPI_URL = (
 ).replace(/\/$/, "");
 
 export async function setAuthCookie(jwt: string) {
+  if (typeof jwt !== "string" || !jwt.trim()) throw new Error("Missing login session");
   const store = await cookies();
   store.set(AUTH_COOKIE, jwt, {
     httpOnly: true,
@@ -35,6 +36,9 @@ export async function getCurrentUser() {
     cache: "no-store",
     signal: AbortSignal.timeout(2500),
   });
-  if (!response.ok) return null;
-  return response.json();
+  if (response.status === 401 || response.status === 403) return null;
+  if (!response.ok) throw new Error("Member service unavailable");
+  const user = await response.json();
+  if (!user?.id) throw new Error("Invalid member response");
+  return user;
 }

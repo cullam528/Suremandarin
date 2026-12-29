@@ -16,6 +16,7 @@ function authPageUrl(origin: string, context: Pick<OAuthContext, "locale" | "mod
   if (context.mode === "register" && context.ref) target.searchParams.set("ref", context.ref);
   if (context.mode === "register" && context.refName) target.searchParams.set("refName", context.refName);
   if (context.mode === "register" && context.source) target.searchParams.set("source", context.source);
+  if (context.daily) target.searchParams.set("redirect", `/${context.locale}/daily`);
   return target;
 }
 
@@ -84,7 +85,7 @@ export async function GET(
       return NextResponse.redirect(authPageUrl(url.origin, context, failureReason(result)));
     }
     await setAuthCookie(result.jwt);
-    return NextResponse.redirect(new URL(`/${context.locale}/account/profile`, url.origin));
+    return NextResponse.redirect(new URL(`/${context.locale}/${context.daily ? "daily" : "account/profile"}`, url.origin));
   } catch {
     return NextResponse.redirect(authPageUrl(url.origin, context, "failed"));
   }

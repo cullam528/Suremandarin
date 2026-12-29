@@ -102,7 +102,7 @@ function loader({ courses = {}, articles = {}, homes = {}, globals = {}, testimo
     return loadedModule.exports;
   }
   return {
-    api: load('strapi'), requests, controls,
+    api: load('strapi'), helpers: load('content-seo'), courseCopy: load('course-content'), requests, controls,
     nextRender({ stale = true } = {}) {
       requestCaches.forEach((results) => results.clear());
       if (stale) snapshots.forEach((entry) => { entry.stale = true; });
@@ -302,6 +302,35 @@ test('curated code-managed guides retain authored content without fabricated pub
   }
 });
 
+test('legacy samples are available on demand, not in public lists or indexing feeds', async () => {
+  const { api } = loader();
+  for (const locale of ['zh', 'en']) {
+    const slug = 'five-minute-vocabulary-review';
+    const list = await api.getKnowledgeArticles('study-tips', locale);
+    assert(!list.some((item) => item.slug === slug));
+    const sample = await api.getKnowledgeArticle(slug, 'study-tips', locale);
+    assert(sample.isSample && sample.body && sample.seo.noIndex);
+    assert.equal(api.isIndexableArticle(sample), false);
+  }
+});
+
+test('generated excerpts do not repeat the opening of the body in search snippets', () => {
+  const { helpers } = loader();
+  for (const opening of ['跟老师练声调', 'Practice Mandarin']) {
+    const body = opening + ' 你好。';
+    assert.equal(helpers.searchDescription(opening, body), body);
+    assert.equal(helpers.searchDescription(opening), opening);
+  }
+});
+
+test('untemplated courses do not inherit the private lesson template', () => {
+  const { courseCopy } = loader();
+  for (const locale of ['en', 'zh']) {
+    assert.equal(courseCopy.getLocalizedCoursePageContent('new-mandarin-course', locale), null);
+    assert(courseCopy.getLocalizedCoursePageContent('private-course', locale).title);
+  }
+});
+
 test('core CMS transport failures reject, while category cover outages do not break the home', async () => {
   const { api } = loader({ failPath: '/api/articles' });
   await assert.rejects(() => api.getKnowledgeArticles('study-tips', 'en'), /Simulated CMS outage/);
@@ -410,4 +439,12 @@ test('missing or failed ownership endpoints fail closed rather than recreate wit
   cached.controls.overrideStatus = 404;
   cached.nextRender();
   assert.equal(await cached.api.getKnowledgeArticle('how-to-practise-tones', 'study-tips', 'en'), null);
+});
+
+test('published course lookup and metadata include records beyond the first 100', async () => {
+  const records = Array.from({ length: 103 }, (_, index) => course('course-' + index));
+  const { api, requests } = loader({ courses: { en: records } });
+  assert.equal((await api.getCourseCatalogData('en')).length, 103);
+  assert.equal((await api.getCourseDetailData('course-102', 'en')).course.slug, 'course-102');
+  assert.deepEqual(requests.filter((url) => url.pathname === '/api/courses').map((url) => url.searchParams.get('pagination[page]')), ['1', '2']);
 });

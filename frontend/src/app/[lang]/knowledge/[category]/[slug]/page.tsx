@@ -56,9 +56,6 @@ export default async function KnowledgeArticlePage({
     getArticleLanguagePaths(article, categorySlug, lang),
   ]);
   const articleUrl = absoluteUrl(`/${lang}/knowledge/${category}/${slug}`);
-  const articleImage = article.image.startsWith("http")
-    ? article.image
-    : absoluteUrl(article.image);
   return (
     <SiteShell locale={lang} languageUrls={{ en: `/en/knowledge/${category}`, zh: `/zh/knowledge/${category}`, ...Object.fromEntries(translations.map((item) => [item.locale, item.path])) }}>
       <StructuredData
@@ -68,8 +65,9 @@ export default async function KnowledgeArticlePage({
             "@type": "Article",
             "@id": `${articleUrl}#article`,
             headline: article.title,
-            description: article.excerpt,
-            image: articleImage,
+            description: searchDescription(article.excerpt, article.body),
+            url: articleUrl,
+            image: absoluteUrl(article.image),
             datePublished: validContentDate(article.publishDate),
             dateModified: validContentDate(article.updatedAt || article.publishDate),
             author: /SureMandarin|团队|编辑部/i.test(article.authorName)

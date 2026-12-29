@@ -10,7 +10,7 @@ export async function POST(request: Request) {
         { status: 429 },
       );
     }
-    const { fullName, email, password, marketingConsent, privacyConsent, sourceChannel, referredByCode, referralCode, captcha } =
+    const { locale, fullName, email, password, marketingConsent, privacyConsent, sourceChannel, referredByCode, referralCode, captcha } =
       await request.json();
     if (!verifyPuzzleProof(captcha)) {
       return NextResponse.json(
@@ -51,13 +51,14 @@ export async function POST(request: Request) {
         displayName: String(fullName).trim(),
         registrationSource,
         registrationPlatform: "web",
-        preferredLanguage: "en",
+        preferredLanguage: locale === "zh" ? "zh-CN" : "en",
         marketingConsent: Boolean(marketingConsent),
         privacyPolicyVersion: "2026-08",
         privacyConsentAt: new Date().toISOString(),
         ...(invitationCode && invitationCode.length <= 80 ? { referredByCode: invitationCode } : {}),
       }),
       cache: "no-store",
+      signal: AbortSignal.timeout(40_000),
     });
     const result = await response.json();
     if (!response.ok)
@@ -65,7 +66,11 @@ export async function POST(request: Request) {
         { error: result?.error?.message ?? "Registration was not completed." },
         { status: response.status },
       );
-    if (result.jwt) await setAuthCookie(result.jwt);
+    if (!result?.jwt && result?.user?.id) {
+      return NextResponse.json({ confirmationRequired: true }, { status: 202 });
+    }
+    if (!result?.jwt) return NextResponse.json({ error: "Registration was not completed." }, { status: 502 });
+    await setAuthCookie(result.jwt);
     return NextResponse.json({ user: result.user });
   } catch {
     return NextResponse.json(

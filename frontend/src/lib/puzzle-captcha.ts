@@ -48,6 +48,7 @@ type SecurityState = {
 
 const globalSecurity = globalThis as typeof globalThis & {
   __sureMandarinSecurity?: SecurityState;
+  __sureMandarinPreviewKey?: Buffer;
 };
 
 const state = globalSecurity.__sureMandarinSecurity ?? {
@@ -57,27 +58,17 @@ const state = globalSecurity.__sureMandarinSecurity ?? {
 globalSecurity.__sureMandarinSecurity = state;
 
 const challengeImages = [
-  "/images/captcha/captcha-tea-v2.png",
-  "/images/captcha/captcha-wall-v2.png",
+  "/images/captcha/jiangnan-v3.webp",
+  "/images/captcha/great-wall-v3.webp",
 ];
 
-// Vercel deployments must set CAPTCHA_SECRET. This bootstrap value keeps the
-// widget available during the first deployment; the environment variable
-// should be configured in production and takes precedence automatically.
-const bootstrapSecret = "d9415a0d688e9c74d4e2e3fb52fe42cd567f2536e8018d99acf63b188ece42a5";
-
-function secret() {
-  const configured = (
-    process.env.CAPTCHA_SECRET ??
-    process.env.ADMIN_JWT_SECRET ??
-    process.env.JWT_SECRET
-  );
-  if (configured) return configured;
-  return bootstrapSecret;
-}
+// A single-process preview can use an ephemeral key. Replicas need a shared
+// CAPTCHA_SECRET; never ship a reusable signing key or reuse a JWT credential.
+const signingKey = process.env.CAPTCHA_SECRET?.trim() ||
+  (globalSecurity.__sureMandarinPreviewKey ??= randomBytes(32));
 
 function sign(payload: string) {
-  return createHmac("sha256", secret()).update(payload).digest("base64url");
+  return createHmac("sha256", signingKey).update(payload).digest("base64url");
 }
 
 function cleanSecurityState(now = Date.now()) {
@@ -89,9 +80,10 @@ function cleanSecurityState(now = Date.now()) {
   }
 }
 
-export function createPuzzleChallenge() {
+export function createPuzzleChallenge(previousImage?: string | null) {
   const now = Date.now();
   cleanSecurityState(now);
+  const images = challengeImages.filter((image) => image !== previousImage);
   const payload: ChallengePayload = {
     nonce: randomBytes(16).toString("base64url"),
     target: 24 + Math.floor(Math.random() * 63),
@@ -102,7 +94,7 @@ export function createPuzzleChallenge() {
   return {
     token: `${encoded}.${sign(encoded)}`,
     target: payload.target,
-    image: challengeImages[Math.floor(Math.random() * challengeImages.length)],
+    image: images[Math.floor(Math.random() * images.length)] ?? challengeImages[0],
     expiresIn: challengeTtlMs / 1000,
   };
 }

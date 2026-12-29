@@ -194,13 +194,14 @@ export function LevelTest({ locale }: { locale: Locale }) {
 
   async function submitLead(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!result) return;
+    if (!result || loading) return;
     setLoading(true);
     setError("");
     const form = new FormData(event.currentTarget);
     try {
       const response = await fetch("/api/inquiries", {
         method: "POST",
+        signal: AbortSignal.timeout(30_000),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: form.get("name"),
@@ -223,11 +224,10 @@ export function LevelTest({ locale }: { locale: Locale }) {
           })),
         }),
       });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error);
+      if (!response.ok) throw new Error();
       setSubmitted(true);
-    } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : zh ? "提交失败，请稍后重试。" : "Please try again.");
+    } catch {
+      setError(zh ? "暂时无法确认提交结果，请检查网络或联系我们。" : "We couldn’t confirm your request. Check your connection or contact us.");
     } finally {
       setLoading(false);
     }
@@ -306,7 +306,7 @@ export function LevelTest({ locale }: { locale: Locale }) {
                 {(Object.keys(categoryCopy[locale]) as CategoryKey[]).map((category) => { const item = categoryCopy[locale][category]; const Icon = item.icon; const max = questions.filter((question) => question.category === category).length; const value = categoryScores[category]; return <div key={category} className="rounded-2xl border border-brand-line bg-slate-50/70 p-3"><div className="flex items-center justify-between gap-2 text-xs font-extrabold text-brand-navy"><span className="flex items-center gap-2"><Icon size={15} className="text-brand-blue" />{item.label}</span><span>{value}/{max}</span></div><div className="mt-2 h-1.5 rounded-full bg-white"><div className="h-1.5 rounded-full bg-brand-blue" style={{ width: `${(value / max) * 100}%` }} /></div></div>; })}
               </div>
               <div className="mt-6 rounded-2xl bg-brand-soft p-4 text-sm font-bold text-brand-navy">{zh ? "推荐方向：" : "Recommended direction: "}{result === "advanced" ? (zh ? "一对一 / 专业目标" : "Private or specialised goals") : result === "intermediate" ? (zh ? "在线 / 口语提升" : "Online or conversation growth") : (zh ? "小组 / 一对一基础" : "Group or private foundations")}</div>
-              <form onSubmit={submitLead} className="mt-7 grid gap-3"><input required name="name" placeholder={zh ? "你的姓名" : "Your name"} className="course-input" /><input required type="email" name="email" placeholder={zh ? "电子邮箱" : "Email address"} className="course-input" /><select required name="goal" className="course-input"><option value="">{zh ? "你的主要学习目标" : "Your main learning goal"}</option><option value="conversation">{zh ? "日常交流" : "Everyday conversation"}</option><option value="hsk">HSK / {zh ? "考试" : "Exam"}</option><option value="business">{zh ? "商务中文" : "Business Chinese"}</option><option value="travel">{zh ? "旅行与文化" : "Travel and culture"}</option><option value="ib">IB Chinese</option></select><label className="flex gap-3 text-xs leading-5 text-slate-600"><input required type="checkbox" name="privacyConsent" className="mt-1" />{zh ? "我同意隐私政策和使用条款。" : "I agree to the Privacy Policy and Terms of Use."}</label>{error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-xs font-bold text-red-600">{error}</p>}<button disabled={loading} className="brand-gradient mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-sm font-extrabold text-white disabled:opacity-60">{loading ? (zh ? "正在提交…" : "Sending…") : (zh ? "获取我的学习建议" : "Get my learning plan")}<ArrowRight size={16} /></button></form>
+              <form method="post" onSubmit={submitLead} className="mt-7 grid gap-3"><input required autoComplete="name" aria-label={zh ? "姓名" : "Name"} name="name" placeholder={zh ? "你的姓名" : "Your name"} className="course-input" /><input required autoComplete="email" aria-label={zh ? "电子邮箱" : "Email"} type="email" name="email" placeholder={zh ? "电子邮箱" : "Email address"} className="course-input" /><select required aria-label={zh ? "主要学习目标" : "Learning goal"} name="goal" className="course-input"><option value="">{zh ? "你的主要学习目标" : "Your main learning goal"}</option><option value="conversation">{zh ? "日常交流" : "Everyday conversation"}</option><option value="hsk">HSK / {zh ? "考试" : "Exam"}</option><option value="business">{zh ? "商务中文" : "Business Chinese"}</option><option value="travel">{zh ? "旅行与文化" : "Travel and culture"}</option><option value="ib">IB Chinese</option></select><label className="flex gap-3 text-xs leading-5 text-slate-600"><input required type="checkbox" name="privacyConsent" className="mt-1" />{zh ? "我同意隐私政策和使用条款。" : "I agree to the Privacy Policy and Terms of Use."}</label>{error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-xs font-bold text-red-600">{error}</p>}<button disabled={loading} className="brand-gradient mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-sm font-extrabold text-white disabled:opacity-60">{loading ? (zh ? "正在提交…" : "Sending…") : (zh ? "获取我的学习建议" : "Get my learning plan")}<ArrowRight size={16} /></button></form>
               <button type="button" onClick={restart} className="mt-5 inline-flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-brand-blue"><RotateCcw size={13} />{zh ? "重新测试" : "Retake the test"}</button>
             </div>
           )}

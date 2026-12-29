@@ -1,14 +1,20 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ContactWidget } from "@/components/ContactWidget";
+import { SiteShell } from "@/components/site/SiteShell";
 import { CourseDetail } from "@/components/course-detail/CourseDetail";
-import { Footer } from "@/components/Footer";
-import { Header } from "@/components/Header";
-import { isLocale, type Locale } from "@/lib/i18n";
+import { isLocale, locales, type Locale } from "@/lib/i18n";
 import { absoluteUrl, breadcrumbStructuredData, pageMetadata } from "@/lib/seo";
 import { getCourseDetailData, getCourseCatalogData, getCourseLanguagePaths } from "@/lib/strapi";
 import { languagePaths } from "@/lib/content-seo";
-import { StructuredData, SiteStructuredData } from "@/components/seo/StructuredData";
+import { StructuredData } from "@/components/seo/StructuredData";
+import { getCourseComparisons } from "@/lib/learning-guide";
+
+export async function generateStaticParams() {
+  const groups = await Promise.all(locales.map(async (lang) =>
+    (await getCourseCatalogData(lang)).filter((course) => course.slug).map(({ slug }) => ({ lang, slug })),
+  ));
+  return groups.flat();
+}
 
 export async function generateMetadata({
   params,
@@ -23,7 +29,9 @@ export async function generateMetadata({
   return pageMetadata({
         locale: lang,
         title: lang === "en" && !/chinese|mandarin/i.test(course.title)
-          ? `${course.title} — Learn Mandarin | SureMandarin` : `${course.title} | SureMandarin`,
+          ? `${course.title} for Mandarin Learners | SureMandarin`
+          : lang === "zh" && !/中文|汉语/.test(course.title)
+            ? `${course.title}｜中文培训 | SureMandarin` : `${course.title} | SureMandarin`,
         description: course.summary,
         path: `/courses/${slug}`,
         image: course.image,
@@ -34,18 +42,10 @@ export async function generateMetadata({
 }
 export default async function LocalizedCourse({
   params,
-  searchParams,
 }: {
   params: Promise<{ lang: string; slug: string }>;
-  searchParams: Promise<{
-    name?: string;
-    email?: string;
-    leadSource?: string;
-    campaign?: string;
-  }>;
 }) {
   const { lang, slug } = await params;
-  const query = await searchParams;
   if (!isLocale(lang)) notFound();
   const d = await getCourseDetailData(slug, lang);
   if (!d) notFound();
@@ -56,12 +56,9 @@ export default async function LocalizedCourse({
     ...Object.fromEntries(translations.map((item) => [item.locale, item.path])),
   };
   const courseUrl = absoluteUrl(`/${lang}/courses/${slug}`);
-  const courseImage = d.course.image.startsWith("http")
-    ? d.course.image
-    : absoluteUrl(d.course.image);
+  const comparison = getCourseComparisons(lang).find((item) => item.slug === slug);
   return (
-    <>
-      <SiteStructuredData locale={lang} global={d.global} />
+    <SiteShell locale={lang} languageUrls={languageUrls}>
       <StructuredData
         data={[
           {
@@ -71,7 +68,9 @@ export default async function LocalizedCourse({
             name: d.course.title,
             description: d.course.summary,
             url: courseUrl,
-            image: courseImage,
+            image: absoluteUrl(d.course.image),
+            isPartOf: { "@id": absoluteUrl("/#website") },
+            mainEntityOfPage: courseUrl,
             inLanguage: lang === "zh" ? "zh-CN" : "en",
             provider: {
               "@type": "EducationalOrganization",
@@ -79,8 +78,8 @@ export default async function LocalizedCourse({
               name: "SureMandarin",
               url: absoluteUrl("/"),
             },
-            educationalLevel: d.course.level,
-            audience: { "@type": "Audience", audienceType: d.course.audience },
+            teaches: comparison?.focus,
+            audience: comparison ? { "@type": "EducationalAudience", audienceType: comparison.audience } : undefined,
           },
           breadcrumbStructuredData([
             { name: lang === "zh" ? "首页" : "Home", path: `/${lang}` },
@@ -89,32 +88,7 @@ export default async function LocalizedCourse({
           ]),
         ]}
       />
-      <Header settings={d.global} locale={lang} languageUrls={languageUrls} />
-      <main>
-        <CourseDetail
-          data={d}
-          locale={lang}
-          initialName={typeof query.name === "string" ? query.name : ""}
-          initialEmail={typeof query.email === "string" ? query.email : ""}
-          leadSource={
-            typeof query.leadSource === "string"
-              ? query.leadSource
-              : "course-detail"
-          }
-          campaign={
-            typeof query.campaign === "string"
-              ? query.campaign
-              : "course-detail-consultation"
-          }
-        />
-      </main>
-      <ContactWidget
-        settings={{
-          ...d.global,
-          contactTitle: lang === "zh" ? "联系我们" : d.global.contactTitle,
-        }}
-      />
-      <Footer settings={d.global} locale={lang} languageUrls={languageUrls} />
-    </>
+      <CourseDetail data={d} locale={lang} />
+    </SiteShell>
   );
 }

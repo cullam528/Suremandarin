@@ -30,6 +30,7 @@ export async function POST(request: Request) {
       },
       body: JSON.stringify({ identifier, password }),
       cache: "no-store",
+      signal: AbortSignal.timeout(40_000),
     });
     const result = await response.json();
     if (!response.ok)

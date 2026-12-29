@@ -18,14 +18,9 @@ export async function SiteShell({
   return (
     <>
       <SiteStructuredData locale={locale} global={global} />
-      <Header settings={global} locale={locale} languageUrls={languageUrls} />
+      <Header locale={locale} languageUrls={languageUrls} />
       <main>{children}</main>
-      <ContactWidget
-        settings={{
-          ...global,
-          contactTitle: locale === "zh" ? "联系我们" : global.contactTitle,
-        }}
-      />
+      <ContactWidget locale={locale} />
       <Footer settings={global} locale={locale} languageUrls={languageUrls} />
     </>
   );

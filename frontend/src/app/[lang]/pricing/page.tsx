@@ -26,3 +26,5 @@ export default async function PricingRoute({
     </SiteShell>
   );
 }
+
+export { staticLocales as generateStaticParams } from "@/lib/i18n";

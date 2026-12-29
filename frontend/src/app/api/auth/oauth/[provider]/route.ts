@@ -24,8 +24,9 @@ export async function GET(
   const ref = invitation.length <= 80 ? invitation : "";
   const refName = url.searchParams.get("refName")?.trim().slice(0, 120) ?? "";
   const source = url.searchParams.get("source")?.trim().slice(0, 40) ?? "website";
+  const daily = url.searchParams.get("daily") === "1" || undefined;
   const attempt = randomBytes(24).toString("hex");
-  const context = Buffer.from(JSON.stringify({ provider, locale, mode, ref, refName, source, expiresAt: Date.now() + OAUTH_CONTEXT_TTL_SECONDS * 1000 })).toString("base64url");
+  const context = Buffer.from(JSON.stringify({ provider, locale, mode, ref, refName, source, daily, expiresAt: Date.now() + OAUTH_CONTEXT_TTL_SECONDS * 1000 })).toString("base64url");
 
   const callback = new URL(`/api/auth/oauth/callback/${provider}`, url.origin);
   callback.searchParams.set("oauthAttempt", attempt);

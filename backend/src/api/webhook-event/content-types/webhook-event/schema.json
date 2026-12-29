@@ -17,7 +17,8 @@
         "paypal",
         "apple",
         "google-play",
-        "wechat-pay"
+        "wechat-pay",
+        "resend"
       ]
     },
     "externalEventId": {

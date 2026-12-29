@@ -9,6 +9,8 @@ const indexingAllowed = process.env.SEO_NOINDEX !== "true" &&
 const nextConfig: NextConfig = {
   // Allow versioned local assets so updated public images bypass browser/CDN caches.
   images: {
+    qualities: [65, 75],
+    imageSizes: [32, 48, 64, 96, 128, 192, 256, 384, 480],
     localPatterns: [
       { pathname: "/images/**" },
       { pathname: "/course-detail/**" },

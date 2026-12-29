@@ -3,9 +3,7 @@ export type CoursePageContent = {
   title: string;
   accent: string;
   description: string;
-  image: string;
   facts: string[];
-  rating: string;
   benefits: Array<[string, string]>;
   audienceIntro: string;
   audiences: Array<[string, string]>;
@@ -37,14 +35,12 @@ const content: Record<string, CoursePageContent> = {
     accent: "Personalized for You.",
     description:
       "One-to-one online Chinese lessons tailored to your goals, pace and interests. Faster progress. Real results.",
-    image: "/course-detail/images/private-course-hero-v2.webp",
     facts: [
       "1-on-1 Personal Attention",
       "All Levels Welcome",
       "Online / Shanghai",
       "Flexible Schedule",
     ],
-    rating: "4.9 out of 5 based on 500+ reviews",
     benefits: sharedBenefits,
     audienceIntro:
       "Our private course is designed for learners who want personalized guidance and a learning experience built around their unique needs.",
@@ -88,14 +84,12 @@ const content: Record<string, CoursePageContent> = {
     accent: "Grow Together.",
     description:
       "Interactive small-group Chinese classes where you practice with classmates, build confidence and stay motivated together.",
-    image: "/images/course-group.webp",
     facts: [
       "Small Interactive Groups",
       "All Levels Available",
       "Online / Shanghai",
       "Fixed Weekly Schedule",
     ],
-    rating: "Loved by social and motivated learners",
     benefits: [
       [
         "Small Classes",
@@ -156,14 +150,12 @@ const content: Record<string, CoursePageContent> = {
     accent: "Experience China.",
     description:
       "Combine practical Mandarin lessons with immersive cultural activities and guided travel experiences across China.",
-    image: "/images/course-travel.webp",
     facts: [
       "Language + Culture",
       "Beginner Friendly",
       "In China",
       "Program Dates",
     ],
-    rating: "A complete language and cultural experience",
     benefits: [
       [
         "Real Immersion",
@@ -218,14 +210,12 @@ const content: Record<string, CoursePageContent> = {
     accent: "Aim Higher.",
     description:
       "Focused IB Chinese support for stronger analysis, confident communication and better assessment performance.",
-    image: "/images/course-ib.webp",
     facts: [
       "IB-Aligned Support",
       "SL / HL",
       "Online / Shanghai",
       "Exam Focused",
     ],
-    rating: "Trusted by ambitious IB learners",
     benefits: [
       [
         "IB-Aligned Plan",
@@ -274,9 +264,7 @@ const content: Record<string, CoursePageContent> = {
     accent: "Progress Everywhere.",
     description:
       "Flexible online Chinese learning with live teaching, practical resources and consistent support wherever you are.",
-    image: "/images/course-online.webp",
     facts: ["Learn Anywhere", "All Levels", "100% Online", "Flexible Options"],
-    rating: "Flexible learning for students worldwide",
     benefits: [
       [
         "Location Independent",
@@ -331,14 +319,12 @@ const content: Record<string, CoursePageContent> = {
     accent: "Designed Without Limits.",
     description:
       "Premium bespoke Chinese programs for executives, organizations, schools and learners with highly specific objectives.",
-    image: "/images/course-exclusive.webp",
     facts: [
       "Fully Bespoke",
       "Premium Support",
       "Online / On-site",
       "Flexible Delivery",
     ],
-    rating: "A high-touch learning experience",
     benefits: [
       [
         "Bespoke Design",
@@ -389,9 +375,6 @@ const content: Record<string, CoursePageContent> = {
   },
 };
 
-export function getCoursePageContent(slug: string) {
-  return content[slug] ?? content["private-course"];
-}
 
 const zhIdentity: Record<
   string,
@@ -452,13 +435,13 @@ export function getLocalizedCoursePageContent(
   slug: string,
   locale: "en" | "zh",
 ) {
-  const base = getCoursePageContent(slug);
+  if (!Object.hasOwn(content, slug)) return null;
+  const base = content[slug];
   if (locale === "en") return base;
-  const identity = zhIdentity[slug] ?? zhIdentity["private-course"];
+  const identity = zhIdentity[slug];
   return {
     ...base,
     ...identity,
-    rating: "深受全球中文学习者信赖",
     benefits: [
       ["个性化方案", "课程内容围绕你的水平、目标与学习方式设计。"],
       ["进步更高效", "聚焦真正需要提升的语言能力。"],

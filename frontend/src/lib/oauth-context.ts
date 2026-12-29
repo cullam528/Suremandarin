@@ -9,6 +9,7 @@ export type OAuthContext = {
   ref: string;
   refName: string;
   source: string;
+  daily?: boolean;
   expiresAt: number;
 };
 
@@ -28,7 +29,7 @@ export function readOAuthContext(value?: string): OAuthContext | null {
       || typeof parsed.source !== "string" || parsed.source.length > 40
       || !Number.isFinite(parsed.expiresAt) || parsed.expiresAt <= Date.now()
       || parsed.expiresAt > Date.now() + OAUTH_CONTEXT_TTL_SECONDS * 1000) return null;
-    return parsed;
+    return { ...parsed, daily: parsed.daily === true };
   } catch {
     return null;
   }

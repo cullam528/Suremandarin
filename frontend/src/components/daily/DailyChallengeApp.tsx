@@ -580,7 +580,7 @@ export function DailyChallengeApp({ locale, days, isLoggedIn = false }: DailyCha
       campaign: `daily-day-${days.length}`,
       defaultCourse: "online-course",
     });
-    return `/${locale}/courses/online-course?${params.toString()}#consultation`;
+    return `/${locale}/courses/online-course?${params.toString()}#consult`;
   }, [days.length, locale]);
 
   if (!day) return null;
@@ -604,7 +604,7 @@ export function DailyChallengeApp({ locale, days, isLoggedIn = false }: DailyCha
           ) : null}
         </section>
 
-        <section className="daily-progress-panel" aria-label="7 day progress">
+        <section id="daily-progress" className="daily-progress-panel" aria-label="7 day progress">
           <div className="daily-progress-head">
             <span>{locale === "zh" ? "你的挑战进度" : "Your challenge progress"}</span>
             <strong>{progressPercent}%</strong>
@@ -727,6 +727,21 @@ export function DailyChallengeApp({ locale, days, isLoggedIn = false }: DailyCha
             <a href={`/${locale}/daily#daily-progress`} className="daily-back-link"><ArrowLeft size={16} /> {copy.back}</a>
           </div>
         </section>
+
+        <details className="mt-6 rounded-2xl border border-brand-line bg-white p-5">
+          <summary className="font-bold text-brand-navy">{locale === "zh" ? "每天练习哪些中文表达？" : "What Mandarin phrases will I practise each day?"}</summary>
+          <ol className="mt-4 grid gap-3 text-sm leading-6 text-slate-600">
+            {days.map((item) => (
+              <li key={item.slug}>
+                <strong className="text-brand-navy">{copy.day} {item.dayNumber} · {item.title}</strong>
+                <p><span lang="zh-CN">{item.phraseZh}</span> — <span lang="en">{item.phraseEn}</span></p>
+              </li>
+            ))}
+          </ol>
+          <a href={`/${locale}/knowledge`} className="mt-4 inline-block text-sm font-bold text-brand-blue">
+            {locale === "zh" ? "查看发音与复习方法" : "Explore pronunciation and review techniques"}
+          </a>
+        </details>
 
         {notice && <p className="daily-unlock-notice" role="status">{notice}</p>}
 

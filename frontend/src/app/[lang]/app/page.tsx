@@ -28,3 +28,5 @@ export default async function AppPage({
     </SiteShell>
   );
 }
+
+export { staticLocales as generateStaticParams } from "@/lib/i18n";

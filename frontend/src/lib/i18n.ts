@@ -1,6 +1,9 @@
 import type { HomepageData } from "@/lib/strapi";
 export type Locale = "en" | "zh";
 export const locales: Locale[] = ["en", "zh"];
+export function staticLocales() {
+  return locales.map((lang) => ({ lang }));
+}
 export function isLocale(value: string): value is Locale {
   return locales.includes(value as Locale);
 }
