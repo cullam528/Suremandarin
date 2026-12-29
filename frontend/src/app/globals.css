@@ -90,6 +90,12 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .auth-field:focus-within { border-color: var(--brand-blue); box-shadow: 0 0 0 3px rgba(21,101,255,.1); }
 .auth-field input { min-width: 0; flex: 1; border: 0; outline: 0; color: var(--brand-navy); }
 .auth-field button { color: #64748b; }
+.sm-auth-landscape {
+  opacity: .84;
+  filter: saturate(.78);
+  /* Fade the water into the same pale blue as the homepage, above the copy. */
+  mask-image: linear-gradient(to bottom, #000 51%, rgb(0 0 0 / 93%) 56%, rgb(0 0 0 / 48%) 66%, rgb(0 0 0 / 7%) 76%, transparent 86%);
+}
 
 /* SureMandarin Daily — compact, app-like speaking challenge surface. */
 .daily-app-shell { min-height: calc(100vh - 5rem); background: radial-gradient(circle at 10% 0%, rgba(0,182,240,.08), transparent 28%), #f8fbff; color: var(--brand-text); }
