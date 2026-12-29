@@ -127,7 +127,13 @@ export function withOAuthAttempt(strapi: any, connect: (ctx: any, next: any) => 
 
     // Provider callbacks must not choose a different same-origin dynamic callback.
     if (ctx.query.callback !== undefined) return fail();
-    const found = Object.entries(attempts).find(([, attempt]) => matches(provider, restoreGrant(attempt), ctx.query));
+    // X returns the request token in "denied" on cancellation. Never exchange
+    // it or let a mixed response select another tab's successful attempt.
+    const denied = provider === 'twitter' && ctx.query.denied !== undefined;
+    if (denied && (!text(ctx.query.denied) || ctx.query.oauth_token !== undefined
+      || ctx.query.oauth_verifier !== undefined)) return fail();
+    const matchQuery = denied ? { oauth_token: ctx.query.denied } : ctx.query;
+    const found = Object.entries(attempts).find(([, attempt]) => matches(provider, restoreGrant(attempt), matchQuery));
     if (!found) {
       // A missing/evicted/overwritten attempt fails closed. Never call the native
       // middleware with another flow's grant, including on cancellation errors.
@@ -137,9 +143,14 @@ export function withOAuthAttempt(strapi: any, connect: (ctx: any, next: any) => 
     const [id, attempt] = found;
     await validate(attempt.c, providerConfig);
     delete attempts[id];
+    const target = new URL(attempt.c);
+    if (denied) {
+      save(ctx.session, attempts);
+      target.searchParams.set('error', 'access_denied');
+      return ctx.redirect(target.toString());
+    }
     const legacy = ctx.session.grant;
     const redirect = ctx.redirect;
-    const target = new URL(attempt.c);
     ctx.session.grant = restoreGrant(attempt);
     ctx.redirect = function (value: string, ...args: any[]) {
       const location = new URL(value, target.origin);

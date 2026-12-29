@@ -196,6 +196,29 @@ test('the real koa-session serialization stays below cookie limits alongside a l
   assert.equal(legacyDone.url.searchParams.get('access_token'), 'access-legacy');
 }));
 
+test('Twitter denial returns only to its own attempt without exchanging the token', async () => fixture(async (h) => {
+  const session = {};
+  const a = await h.start(session, 'twitter', nonce(35));
+  const b = await h.start(session, 'twitter', nonce(36));
+  const denied = a.url.searchParams.get('oauth_token');
+  const oauth_token = b.url.searchParams.get('oauth_token');
+  for (const query of [{ denied: 'unknown' }, { denied, oauth_token, oauth_verifier: 'mixed' }, { denied: [denied, denied] }]) {
+    const rejected = await h.request(session, 'twitter', true, query);
+    assert.equal(rejected.url.searchParams.get('oauthAttempt'), null);
+    assert.equal(rejected.url.searchParams.get('error'), 'oauth_error');
+  }
+  const cancelled = await h.request(session, 'twitter', true, { denied });
+  assert.equal(cancelled.url.searchParams.get('oauthAttempt'), nonce(35));
+  assert.equal(cancelled.url.searchParams.get('error'), 'access_denied');
+  assert.equal(cancelled.url.searchParams.has('denied'), false);
+  const replay = await h.request(session, 'twitter', true, { denied });
+  assert.equal(replay.url.searchParams.get('oauthAttempt'), null);
+  assert.equal(h.exchanges.length, 0);
+  const done = await h.request(session, 'twitter', true, { oauth_token, oauth_verifier: 'verified' });
+  assert.equal(done.url.searchParams.get('oauthAttempt'), nonce(36));
+  assert.deepEqual(h.exchanges.map((call) => call.oauthTokenCredential), ['secret-2']);
+}));
+
 test('invalid Twitter tokens and repeated callbacks never consume the remaining request secret', async () => fixture(async (h) => {
   const session = {};
   const a = await h.start(session, 'twitter', nonce(40));
