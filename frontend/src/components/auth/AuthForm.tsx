@@ -127,15 +127,15 @@ export function AuthForm({
   }
   const displayInviter = inviterName || (zh ? "SureMandarin 学员" : "a SureMandarin learner");
   const illustration = getImageProps({
-    src: "/images/hero-culture.webp", alt: "", fill: true,
-    sizes: "(min-width: 1440px) 594px, 45vw", loading: "eager", className: "object-cover opacity-80",
+    src: "/images/auth-jiangnan.webp", alt: "", fill: true,
+    sizes: "(min-width: 1440px) 594px, 45vw", loading: "eager", className: "object-cover object-[50%_35%]",
   }).props;
   return (
     <main className="sm-auth-page soft-gradient grid min-h-dvh items-center py-6">
       <div className="sm-auth-card page-shell grid max-w-[1090px] overflow-hidden rounded-[2rem] border border-blue-100 bg-white shadow-xl shadow-blue-950/10 lg:grid-cols-[.9fr_1.1fr]">
         <section className="relative hidden min-h-[680px] overflow-hidden bg-brand-navy lg:block">
           <picture>
-            <source media="(min-width: 1024px)" srcSet={illustration.srcSet} sizes={illustration.sizes} />
+            <source media="(min-width: 1024px)" srcSet={illustration.srcSet ?? illustration.src} sizes={illustration.sizes} />
             {/* Mobile hides this decorative panel, so do not download its photo. */}
             <img {...illustration} srcSet={undefined} sizes={undefined} src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="" />
           </picture>
